@@ -27,12 +27,13 @@ export default function Accueil() {
     const seances = vivants(await db.seances.toArray())
     const presences = vivants(await db.presences.toArray())
     const lignes = vivants(await db.lignes.toArray())
-    return { programmes, seances, presences, lignes }
+    const pesees = vivants(await db.pesees.toArray()).sort((a, b) => b.date.localeCompare(a.date))
+    return { programmes, seances, presences, lignes, dernierePesee: pesees[0] ?? null }
   }, [])
 
   const nomsExos = useNomsExercices()
   if (!donnees) return <Page />
-  const { programmes, seances, presences, lignes } = donnees
+  const { programmes, seances, presences, lignes, dernierePesee } = donnees
   const suggere = programmeSuggere(programmes, seances)
   const lignesSuggere = lignes.filter((l) => l.programmeId === suggere?.id).sort((a, b) => a.ordre - b.ordre)
 
@@ -43,6 +44,8 @@ export default function Accueil() {
   const mois = auj.slice(0, 7)
   const nbMois = new Set(seances.filter((s) => s.date.startsWith(mois)).map((s) => s.date)).size
   const derniere = [...seances].filter((s) => s.fin).sort((a, b) => b.debut - a.debut)[0]
+  const joursSansPesee = dernierePesee ? Math.floor((new Date(auj) - new Date(dernierePesee.date)) / 86400000) : null
+  const rappelPesee = joursSansPesee === null || joursSansPesee >= 7
   const faitesSemaine = new Set(seances.filter((s) => semaine.includes(s.date) && programmes.find((p) => p.id === s.programmeId)?.categorie === 'principal').map((s) => s.programmeId)).size
 
   const lancer = async (id) => {
@@ -100,6 +103,16 @@ export default function Accueil() {
           })}
         </div>
       </section>
+
+      {rappelPesee && (
+        <Link to="/progres?vue=poids" className="mt-5 flex items-center justify-between gap-3 bg-carte rounded-2xl px-4 py-3.5">
+          <span>
+            <span className="block font-semibold">Pesée de la semaine</span>
+            <span className="block text-[13px] text-doux">{joursSansPesee === null ? 'Note ton poids pour suivre ta prise de masse' : `Dernière pesée il y a ${joursSansPesee} jours`}</span>
+          </span>
+          <span className="text-accent text-sm font-semibold shrink-0">Me peser</span>
+        </Link>
+      )}
 
       <section className="mt-6 grid grid-cols-2 gap-3">
         <Carte className="flex flex-col gap-1">

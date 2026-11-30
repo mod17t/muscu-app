@@ -61,9 +61,9 @@ export default function Seance() {
 
   useEffect(() => {
     if (!ligne || !active) return
-    valeursProposees(ligne.exerciceId, active.seanceId, numero, ligne.repsCibles).then(setValeurs)
+    valeursProposees(ligne.exerciceId, active.seanceId, numero, ligne, exos.get(ligne.exerciceId)?.type).then(setValeurs)
     derniereFois(ligne.exerciceId, active.seanceId).then(setDernier)
-  }, [ligne?.exerciceId, active?.seanceId, numero])
+  }, [ligne?.exerciceId, active?.seanceId, numero, exos.size])
 
   const chrono = useChrono(donnees?.seance?.debut)
 
@@ -163,6 +163,11 @@ export default function Seance() {
             ))}
           </div>
 
+          {valeurs.suggestion && (
+            <div className="rounded-xl bg-[#3A2412] text-accent-clair px-4 py-2.5 text-sm leading-snug">
+              <strong className="font-semibold">+{String(valeurs.suggestion.pas).replace('.', ',')} kg proposé :</strong> tu as fait {valeurs.suggestion.haut} reps sur toutes tes séries la dernière fois.
+            </div>
+          )}
           <Saisie type={type} valeurs={valeurs} setValeurs={setValeurs} />
 
           <div className="mt-auto flex flex-col gap-2.5 pt-2">

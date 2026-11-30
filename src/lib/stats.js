@@ -52,3 +52,24 @@ export function joursDeLaSemaine(d = new Date()) {
     return dateDuJour(x)
   })
 }
+
+// "6-10" -> {bas: 6, haut: 10} ; "15" -> {15, 15} ; "10 / jambe" -> {10, 10}
+export function fourchette(repsCibles) {
+  const n = String(repsCibles ?? '').match(/\d+/g)?.map(Number) ?? []
+  if (!n.length) return null
+  return { bas: n[0], haut: n[n.length - 1] }
+}
+
+// Règle de progression (page Notion) : quand tu atteins le haut de la fourchette
+// sur toutes les séries, augmente la charge.
+export function suggestionCharge(dernieres, ligne, type, pas = 2.5) {
+  if (!dernieres?.length || !ligne) return null
+  const f = fourchette(ligne.repsCibles)
+  if (!f) return null
+  const avecPoids = dernieres.some((s) => s.poidsKg > 0)
+  if (type === 'duree' || (type === 'corps' && !avecPoids) || !avecPoids) return null
+  if (dernieres.length < ligne.seriesCibles) return null
+  if (!dernieres.every((s) => (s.reps ?? 0) >= f.haut)) return null
+  const poids = Math.max(...dernieres.map((s) => s.poidsKg ?? 0)) + pas
+  return { poidsKg: poids, reps: f.bas, pas, haut: f.haut }
+}

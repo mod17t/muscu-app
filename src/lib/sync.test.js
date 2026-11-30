@@ -55,11 +55,13 @@ describe('synchro', () => {
     await installerProgrammeDefaut()
     const upper = await db.programmes.get('prog-upper')
     await enregistrer('programmes', { ...upper, nom: 'Upper V2' })
+    await enregistrer('pesees', { date: '2026-11-30', poidsKg: 84.6 })
     await enregistrer('series', { id: 's1', seanceId: 'x', exerciceId: 'squat', numero: 1, poidsKg: 80, reps: 8, dureeS: null, faiteA: 1 })
     const r = await synchroniser()
     expect(r.ok).toBe(true)
     expect(distant.programmes.get('prog-upper').nom).toBe('Upper V2')
     expect(distant.series.get('s1').poids_kg).toBe(80)
+    expect(distant.pesees.get('2026-11-30').poids_kg).toBe(84.6)
     expect(await db.programmes.where('dirty').equals(1).count()).toBe(0)
   })
 
@@ -73,6 +75,7 @@ describe('synchro', () => {
     const s = await db.series.get('s1')
     expect(s.poidsKg).toBe(80)
     expect(s.dirty).toBe(0)
+    expect((await db.pesees.get('2026-11-30')).poidsKg).toBe(84.6)
   })
 
   it('les suppressions se propagent', async () => {

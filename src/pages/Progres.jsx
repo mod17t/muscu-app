@@ -1,8 +1,10 @@
 import { useState } from 'react'
+import { useSearchParams } from 'react-router-dom'
 import { useLiveQuery } from 'dexie-react-hooks'
-import { db, vivants } from '../lib/db'
+import { db, vivants, enregistrer, supprimer, dateDuJour } from '../lib/db'
+import { synchroBientot } from '../lib/sync'
 import { unRM, arrondi, formatKg, resumeSerie, dateLisible } from '../lib/stats'
-import { Page, Carte, Puce } from '../components/ui'
+import { Page, Carte, Puce, Compteur, BoutonPrincipal, IcoCorbeille } from '../components/ui'
 
 const MESURES = {
   max: { libelle: 'Poids max', unite: 'kg' },
@@ -11,6 +13,22 @@ const MESURES = {
 }
 
 export default function Progres() {
+  const [params, setParams] = useSearchParams()
+  const vue = params.get('vue') === 'poids' ? 'poids' : 'exercices'
+  return (
+    <Page titre="Progression">
+      <div className="grid grid-cols-2 gap-1 p-1 bg-carte rounded-2xl mb-4">
+        {[['exercices', 'Exercices'], ['poids', 'Poids de corps']].map(([v, l]) => (
+          <button key={v} type="button" onClick={() => setParams(v === 'poids' ? { vue: 'poids' } : {}, { replace: true })}
+            className={`h-10 rounded-xl text-sm font-semibold ${vue === v ? 'bg-carte2 text-texte' : 'text-doux'}`}>{l}</button>
+        ))}
+      </div>
+      {vue === 'poids' ? <VuePoids /> : <VueExercices />}
+    </Page>
+  )
+}
+
+function VueExercices() {
   const [choix, setChoix] = useState(null)
   const [mesure, setMesure] = useState('max')
 
@@ -20,7 +38,7 @@ export default function Progres() {
     seances: vivants(await db.seances.toArray()),
   }), [])
 
-  if (!donnees) return <Page titre="Progression" />
+  if (!donnees) return null
 
   const seanceParId = new Map(donnees.seances.map((s) => [s.id, s]))
   const series = donnees.series.filter((s) => seanceParId.has(s.seanceId))
@@ -30,11 +48,7 @@ export default function Progres() {
   const exos = [...recents.keys()].map((id) => donnees.exercices.find((e) => e.id === id)).filter(Boolean)
 
   if (!exos.length) {
-    return (
-      <Page titre="Progression">
-        <Carte><p className="text-clair">Termine ta première séance pour voir ta progression ici.</p></Carte>
-      </Page>
-    )
+    return <Carte><p className="text-clair">Termine ta première séance pour voir ta progression ici.</p></Carte>
   }
 
   const exo = exos.find((e) => e.id === choix) ?? exos[0]
@@ -70,7 +84,7 @@ export default function Progres() {
   const titreMesure = duree ? 'Durée max' : enReps ? 'Répétitions max' : MESURES[mesure].libelle
 
   return (
-    <Page titre="Progression">
+    <>
       <div className="flex gap-2 overflow-x-auto -mx-5 px-5 pb-1">
         {exos.map((e) => <Puce key={e.id} actif={e.id === exo.id} onClick={() => setChoix(e.id)}>{e.nom}</Puce>)}
       </div>
@@ -112,7 +126,7 @@ export default function Progres() {
           <span className="text-right">{p.series.map((s) => resumeSerie(s, exo.type)).join(' · ')}</span>
         </div>
       ))}
-    </Page>
+    </>
   )
 }
 
@@ -139,5 +153,84 @@ function Courbe({ points, unite }) {
       <text x={m.g} y={H - 4} fill="#9BA1A9" fontSize="11">{dateLisible(points[0].date)}</text>
       {points.length > 1 && <text x={L - m.d} y={H - 4} fill="#9BA1A9" fontSize="11" textAnchor="end">{dateLisible(dernier.date)}</text>}
     </svg>
+  )
+}
+
+// --- Poids de corps (classe Pesee) ---
+const OBJECTIF = { min: 0.5, max: 1 } // kg par mois, page Notion « Physique en V »
+
+function VuePoids() {
+  const auj = dateDuJour()
+  const pesees = useLiveQuery(async () => vivants(await db.pesees.toArray()).sort((a, b) => a.date.localeCompare(b.date)), [])
+  const [saisie, setSaisie] = useState(null)
+  if (!pesees) return null
+
+  const derniere = pesees[pesees.length - 1]
+  const duJour = pesees.find((p) => p.date === auj)
+  const valeur = saisie ?? duJour?.poidsKg ?? derniere?.poidsKg ?? 0
+
+  const enregistrerPesee = async () => {
+    if (!(valeur > 20 && valeur < 300)) return
+    await enregistrer('pesees', { date: auj, poidsKg: Math.round(valeur * 10) / 10 })
+    synchroBientot()
+    setSaisie(null)
+  }
+
+  // Tendance sur 30 jours : dernière pesée comparée à celle d'il y a environ un mois.
+  let tendance = null
+  if (pesees.length >= 2) {
+    const fin = derniere
+    const ref = new Date(fin.date); ref.setDate(ref.getDate() - 30)
+    const iso = dateDuJour(ref)
+    const debut = [...pesees].reverse().find((p) => p.date <= iso) ?? pesees[0]
+    const jours = Math.max(1, (new Date(fin.date) - new Date(debut.date)) / 86400000)
+    if (debut !== fin) tendance = { ecart: fin.poidsKg - debut.poidsKg, parMois: ((fin.poidsKg - debut.poidsKg) / jours) * 30, jours: Math.round(jours) }
+  }
+  const verdict = !tendance ? null
+    : tendance.parMois < OBJECTIF.min ? { texte: 'En dessous de ton objectif', couleur: 'text-accent-clair' }
+      : tendance.parMois > OBJECTIF.max ? { texte: 'Au-dessus de ton objectif', couleur: 'text-accent-clair' }
+        : { texte: 'Dans ton objectif', couleur: 'text-[#8FE3B0]' }
+
+  const fmt = (n, signe = false) => `${signe && n >= 0 ? '+' : ''}${n.toFixed(1).replace('.', ',')} kg`
+
+  return (
+    <>
+      <Carte className="flex flex-col gap-3">
+        <span className="font-semibold">{duJour ? 'Pesée du jour (enregistrée)' : 'Pesée du jour'}</span>
+        <Compteur libelle="Poids (kg)" valeur={valeur} pas={0.1} decimal onChange={setSaisie} />
+        <BoutonPrincipal className="h-12 text-base" disabled={!(valeur > 20 && valeur < 300) || (duJour && saisie === null)} onClick={enregistrerPesee}>
+          {duJour ? 'Mettre à jour' : 'Enregistrer'}
+        </BoutonPrincipal>
+        <p className="text-xs text-doux">Une pesée par semaine suffit, le matin à jeun pour comparer ce qui est comparable.</p>
+      </Carte>
+
+      {pesees.length > 0 && (
+        <Carte className="mt-3 flex flex-col gap-2">
+          <div className="flex items-baseline justify-between gap-2">
+            <span className="text-sm text-doux">Poids · {pesees.length} pesée{pesees.length > 1 ? 's' : ''}</span>
+            {tendance && <span className="text-sm font-semibold">{fmt(tendance.ecart, true)} en {tendance.jours} j</span>}
+          </div>
+          <Courbe points={pesees.map((p) => ({ date: p.date, debut: p.date, valeur: p.poidsKg }))} unite="kg" />
+          {verdict && (
+            <p className="text-sm">
+              <span className={verdict.couleur}>{verdict.texte}</span>
+              <span className="text-doux"> · rythme {fmt(tendance.parMois, true)} / mois, objectif +0,5 à +1 kg</span>
+            </p>
+          )}
+        </Carte>
+      )}
+
+      {pesees.length > 0 && <h2 className="font-semibold mt-5 mb-1">Pesées</h2>}
+      {[...pesees].reverse().slice(0, 12).map((p) => (
+        <div key={p.date} className="flex items-center justify-between gap-3 py-2 border-b border-carte2 text-sm">
+          <span className="text-doux">{dateLisible(p.date)}</span>
+          <span className="flex items-center gap-3">
+            {fmt(p.poidsKg)}
+            <button type="button" aria-label={`Supprimer la pesée du ${dateLisible(p.date)}`} onClick={async () => { await supprimer('pesees', p.date); synchroBientot() }}
+              className="w-9 h-9 rounded-lg flex items-center justify-center text-doux"><IcoCorbeille taille={16} /></button>
+          </span>
+        </div>
+      ))}
+    </>
   )
 }

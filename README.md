@@ -5,6 +5,8 @@ Une appli web installable sur l'iPhone, sans passer par l'App Store, pour suivre
 - **Hors ligne d'abord** : tout est enregistré sur le téléphone (IndexedDB), même sans réseau à la salle.
 - **Cloud** : synchro automatique avec Supabase dès qu'il y a du réseau. Tu retrouves tout sur un autre téléphone.
 - **Notification de fin de repos**, même écran verrouillé (iOS 16.4+).
+- **Suggestion de charge** : quand tu atteins le haut de la fourchette sur toutes les séries, l'appli propose +2,5 kg la fois suivante.
+- **Suivi du poids de corps** avec tendance mensuelle (objectif +0,5 à +1 kg / mois) et rappel de pesée chaque semaine.
 - **Programme par défaut** : Upper / Lower / Full body + Bonus bras + Bonus abdos (repris de la page Notion « Programme muscu — Physique en V »). Tu peux créer tes propres entraînements.
 
 ## Stack
@@ -34,6 +36,12 @@ supabase/
   functions/send-push/    edge function qui envoie les notifications
 ```
 
+## Tests
+
+```bash
+npm test
+```
+
 ## Lancer en local
 
 ```bash
@@ -47,7 +55,7 @@ npm run dev
 ### 1. Supabase (base de données)
 
 1. Crée un compte sur [supabase.com](https://supabase.com) puis un projet (offre gratuite).
-2. **SQL Editor** → colle et exécute `supabase/migrations/20261130000000_schema.sql`.
+2. **SQL Editor** → colle et exécute, dans l'ordre, `supabase/migrations/20261130000000_schema.sql` puis `supabase/migrations/20261130000200_pesees.sql`.
 3. **Authentication → Email Templates → Magic Link** : ajoute le code dans le mail, par exemple :
    ```html
    <h2>Ton code de connexion</h2>

@@ -1,5 +1,6 @@
 import { db, enregistrer, supprimer, nouvelId, dateDuJour, vivants } from './db'
 import { synchroBientot } from './sync'
+import { suggestionCharge } from './stats'
 
 // La séance en cours (plan + exercice affiché) est gardée dans localStorage
 // pour pouvoir fermer l'appli et la reprendre.
@@ -61,8 +62,9 @@ const premierNombre = (t, defaut) => {
 }
 
 // Valeurs proposées pour la prochaine série : la dernière série faite aujourd'hui,
-// sinon la même série de la séance précédente, sinon le bas de la fourchette.
-export async function valeursProposees(exerciceId, seanceId, numero, repsCibles) {
+// sinon la séance précédente (avec +2,5 kg si le haut de la fourchette a été atteint partout),
+// sinon le bas de la fourchette.
+export async function valeursProposees(exerciceId, seanceId, numero, ligne, type) {
   const toutes = vivants(await db.series.where('exerciceId').equals(exerciceId).toArray())
   const aujourdhui = toutes.filter((s) => s.seanceId === seanceId).sort((a, b) => b.faiteA - a.faiteA)
   if (aujourdhui.length) {
@@ -73,10 +75,12 @@ export async function valeursProposees(exerciceId, seanceId, numero, repsCibles)
   if (avant.length) {
     const derniereSeance = avant[0].seanceId
     const memeSeance = avant.filter((s) => s.seanceId === derniereSeance)
+    const suggestion = suggestionCharge(memeSeance, ligne, type)
+    if (suggestion) return { poidsKg: suggestion.poidsKg, reps: suggestion.reps, dureeS: 30, suggestion }
     const d = memeSeance.find((s) => s.numero === numero) ?? memeSeance[0]
     return { poidsKg: d.poidsKg ?? 0, reps: d.reps ?? 0, dureeS: d.dureeS ?? 30 }
   }
-  return { poidsKg: 0, reps: premierNombre(repsCibles, 10), dureeS: premierNombre(repsCibles, 30) }
+  return { poidsKg: 0, reps: premierNombre(ligne?.repsCibles, 10), dureeS: premierNombre(ligne?.repsCibles, 30) }
 }
 
 // "Dernière fois" : résumé de la dernière séance pour cet exercice.

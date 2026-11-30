@@ -22,7 +22,9 @@ function versLocal(o) {
   const r = {}
   for (const [k, v] of Object.entries(o)) {
     if (SERVEUR_SEUL.includes(k)) continue
-    r[versCamel(k)] = k === 'deleted' ? (v ? 1 : 0) : v
+    const c = versCamel(k)
+    // Postgres "numeric" peut arriver en texte : on le remet en nombre.
+    r[c] = k === 'deleted' ? (v ? 1 : 0) : c.endsWith('Kg') && typeof v === 'string' ? Number(v) : v
   }
   r.dirty = 0
   return r

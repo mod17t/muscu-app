@@ -14,6 +14,11 @@ db.version(1).stores({
   meta: 'cle',
 })
 
+// v2 : suivi du poids de corps (classe Pesee)
+db.version(2).stores({
+  pesees: 'date, dirty',
+})
+
 // Tables synchronisées avec Supabase : nom local -> nom distant + clé primaire.
 export const TABLES_SYNC = {
   exercices: { distant: 'exercices', cle: 'id' },
@@ -22,6 +27,7 @@ export const TABLES_SYNC = {
   seances: { distant: 'seances', cle: 'id' },
   series: { distant: 'series', cle: 'id' },
   presences: { distant: 'jours_presence', cle: 'date' },
+  pesees: { distant: 'pesees', cle: 'date' },
 }
 
 export const nouvelId = () => crypto.randomUUID()
