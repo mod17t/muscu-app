@@ -1,0 +1,60 @@
+import Dexie from 'dexie'
+
+// Base locale (IndexedDB) — reprend le diagramme de classes validé.
+// Chaque ligne porte : updatedAt (ms), dirty (1 = à envoyer au cloud), deleted (1 = supprimée).
+export const db = new Dexie('muscu')
+
+db.version(1).stores({
+  exercices: 'id, nom, dirty',
+  programmes: 'id, ordre, dirty',
+  lignes: 'id, programmeId, exerciceId, dirty',
+  seances: 'id, date, programmeId, dirty',
+  series: 'id, seanceId, exerciceId, faiteA, dirty',
+  presences: 'date, dirty',
+  meta: 'cle',
+})
+
+// Tables synchronisées avec Supabase : nom local -> nom distant + clé primaire.
+export const TABLES_SYNC = {
+  exercices: { distant: 'exercices', cle: 'id' },
+  programmes: { distant: 'programmes', cle: 'id' },
+  lignes: { distant: 'lignes_programme', cle: 'id' },
+  seances: { distant: 'seances', cle: 'id' },
+  series: { distant: 'series', cle: 'id' },
+  presences: { distant: 'jours_presence', cle: 'date' },
+}
+
+export const nouvelId = () => crypto.randomUUID()
+
+// Enregistre (création ou modification) en marquant la ligne à synchroniser.
+export function enregistrer(table, objet) {
+  return db.table(table).put({ ...objet, updatedAt: Date.now(), dirty: 1, deleted: 0 })
+}
+
+export function enregistrerTout(table, objets) {
+  const t = Date.now()
+  return db.table(table).bulkPut(objets.map((o) => ({ ...o, updatedAt: t, dirty: 1, deleted: 0 })))
+}
+
+// Suppression "douce" pour que la suppression se propage aussi au cloud.
+export async function supprimer(table, cle) {
+  const o = await db.table(table).get(cle)
+  if (o) await db.table(table).put({ ...o, updatedAt: Date.now(), dirty: 1, deleted: 1 })
+}
+
+export const vivants = (liste) => liste.filter((o) => !o.deleted)
+
+export async function lireMeta(cle, defaut = null) {
+  const m = await db.meta.get(cle)
+  return m ? m.valeur : defaut
+}
+
+export function ecrireMeta(cle, valeur) {
+  return db.meta.put({ cle, valeur })
+}
+
+// Date locale au format AAAA-MM-JJ (pas d'UTC : sinon décalage le soir).
+export function dateDuJour(d = new Date()) {
+  const p = (n) => String(n).padStart(2, '0')
+  return `${d.getFullYear()}-${p(d.getMonth() + 1)}-${p(d.getDate())}`
+}
