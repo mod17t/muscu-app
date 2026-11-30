@@ -1,11 +1,16 @@
 import { createClient } from '@supabase/supabase-js'
-
-const url = import.meta.env.VITE_SUPABASE_URL
-const cle = import.meta.env.VITE_SUPABASE_ANON_KEY
+import { SUPABASE_URL, SUPABASE_CLE_PUBLIQUE } from '../config'
 
 // Sans configuration, l'appli marche quand même en 100 % local.
-export const supabase = url && cle
-  ? createClient(url, cle, { auth: { persistSession: true, autoRefreshToken: true, detectSessionInUrl: true } })
+export const supabase = SUPABASE_URL && SUPABASE_CLE_PUBLIQUE
+  ? createClient(SUPABASE_URL, SUPABASE_CLE_PUBLIQUE, {
+      auth: {
+        persistSession: true,
+        autoRefreshToken: true,
+        // Connexion par code uniquement : on ne lit jamais de jeton dans l'URL.
+        detectSessionInUrl: false,
+      },
+    })
   : null
 
 export const cloudConfigure = () => Boolean(supabase)

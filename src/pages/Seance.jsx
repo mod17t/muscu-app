@@ -218,13 +218,13 @@ export default function Seance() {
 
 function Saisie({ type, valeurs, setValeurs }) {
   if (type === 'duree') {
-    return <Compteur libelle="Durée (secondes)" valeur={valeurs.dureeS} pas={5} onChange={(v) => setValeurs({ ...valeurs, dureeS: v })} />
+    return <Compteur libelle="Durée (secondes)" valeur={valeurs.dureeS} pas={5} max={36000} onChange={(v) => setValeurs({ ...valeurs, dureeS: v })} />
   }
   return (
     <div className="grid grid-cols-2 gap-3">
-      <Compteur libelle={type === 'corps' ? 'Lest (kg)' : 'Poids (kg)'} valeur={valeurs.poidsKg} pas={2.5} decimal
+      <Compteur libelle={type === 'corps' ? 'Lest (kg)' : 'Poids (kg)'} valeur={valeurs.poidsKg} pas={2.5} max={1000} decimal
         onChange={(v) => setValeurs({ ...valeurs, poidsKg: v })} />
-      <Compteur libelle="Répétitions" valeur={valeurs.reps} onChange={(v) => setValeurs({ ...valeurs, reps: v })} />
+      <Compteur libelle="Répétitions" valeur={valeurs.reps} max={1000} onChange={(v) => setValeurs({ ...valeurs, reps: v })} />
     </div>
   )
 }
@@ -265,10 +265,10 @@ export function ChoixExercice({ exercices, onChoisir }) {
     return (
       <div className="flex flex-col gap-3">
         <label className="flex flex-col gap-1.5 text-sm text-doux">Nom
-          <input autoFocus className="h-12 rounded-xl bg-carte px-4 text-texte text-base outline-none" value={nouveau.nom} onChange={(e) => setNouveau({ ...nouveau, nom: e.target.value })} />
+          <input autoFocus maxLength={100} className="h-12 rounded-xl bg-carte px-4 text-texte text-base outline-none" value={nouveau.nom} onChange={(e) => setNouveau({ ...nouveau, nom: e.target.value })} />
         </label>
         <label className="flex flex-col gap-1.5 text-sm text-doux">Muscle
-          <input className="h-12 rounded-xl bg-carte px-4 text-texte text-base outline-none" value={nouveau.muscle} onChange={(e) => setNouveau({ ...nouveau, muscle: e.target.value })} />
+          <input maxLength={60} className="h-12 rounded-xl bg-carte px-4 text-texte text-base outline-none" value={nouveau.muscle} onChange={(e) => setNouveau({ ...nouveau, muscle: e.target.value })} />
         </label>
         <div className="flex flex-col gap-1.5 text-sm text-doux">Type
           <div className="grid grid-cols-3 gap-2">
@@ -286,7 +286,7 @@ export function ChoixExercice({ exercices, onChoisir }) {
 
   return (
     <div className="flex flex-col gap-2">
-      <input placeholder="Rechercher…" className="h-12 rounded-xl bg-carte px-4 text-base outline-none placeholder:text-doux" value={filtre} onChange={(e) => setFiltre(e.target.value)} />
+      <input placeholder="Rechercher…" maxLength={100} className="h-12 rounded-xl bg-carte px-4 text-base outline-none placeholder:text-doux" value={filtre} onChange={(e) => setFiltre(e.target.value)} />
       <button type="button" onClick={() => setNouveau({ nom: filtre, muscle: '', type: 'charge' })}
         className="flex items-center gap-2 h-12 px-4 rounded-xl border border-dashed border-bord text-accent font-semibold"><IcoPlus taille={18} />Nouvel exercice</button>
       {liste.map((e) => (

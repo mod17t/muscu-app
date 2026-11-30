@@ -197,7 +197,7 @@ function VuePoids() {
     <>
       <Carte className="flex flex-col gap-3">
         <span className="font-semibold">{duJour ? 'Pesée du jour (enregistrée)' : 'Pesée du jour'}</span>
-        <Compteur libelle="Poids (kg)" valeur={valeur} pas={0.1} decimal onChange={setSaisie} />
+        <Compteur libelle="Poids (kg)" valeur={valeur} pas={0.1} max={400} decimal onChange={setSaisie} />
         <BoutonPrincipal className="h-12 text-base" disabled={!(valeur > 20 && valeur < 300) || (duJour && saisie === null)} onClick={enregistrerPesee}>
           {duJour ? 'Mettre à jour' : 'Enregistrer'}
         </BoutonPrincipal>

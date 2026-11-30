@@ -1,4 +1,4 @@
-import { db, TABLES_SYNC, lireMeta, ecrireMeta } from './db'
+import { db, TABLES_SYNC, lireMeta, ecrireMeta, effacerDonneesLocales } from './db'
 import { supabase, utilisateurConnecte } from './supabase'
 
 // camelCase (local) <-> snake_case (Postgres)
@@ -43,6 +43,12 @@ async function faireSynchro() {
   if (!supabase || !navigator.onLine) return { ok: false, raison: 'hors-ligne' }
   const user = await utilisateurConnecte()
   if (!user) return { ok: false, raison: 'non-connecte' }
+
+  // Ce téléphone a déjà été synchronisé avec un AUTRE compte : on repart de zéro
+  // pour ne jamais mélanger les données de deux comptes.
+  const proprietaire = await lireMeta('proprietaire')
+  if (proprietaire && proprietaire !== user.id) await effacerDonneesLocales()
+  if (proprietaire !== user.id) await ecrireMeta('proprietaire', user.id)
 
   for (const [local, { distant, cle }] of Object.entries(TABLES_SYNC)) {
     // 1. Réception d'abord (par date de passage sur le serveur, pas l'horloge du téléphone).

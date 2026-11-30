@@ -88,8 +88,8 @@ export const Carte = ({ children, className = '', ...p }) => (
 )
 
 // Compteur avec gros boutons − / + et saisie directe au clavier.
-export function Compteur({ libelle, valeur, onChange, pas = 1, min = 0, decimal = false }) {
-  const changer = (v) => onChange(Math.max(min, Math.round(v * 100) / 100))
+export function Compteur({ libelle, valeur, onChange, pas = 1, min = 0, max = 100000, decimal = false }) {
+  const changer = (v) => onChange(Math.min(max, Math.max(min, Math.round(v * 100) / 100)))
   return (
     <div className="bg-carte rounded-2xl p-3.5 flex flex-col items-center gap-2.5">
       <span className="text-[13px] text-doux">{libelle}</span>

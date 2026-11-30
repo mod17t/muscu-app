@@ -62,9 +62,9 @@ export default function ProgrammeEdition() {
       <div className="pt-2"><Retour vers="/programmes" libelle="Programmes" /></div>
 
       <div className="flex flex-col gap-3 mt-2">
-        <input aria-label="Nom de l'entraînement" value={nom} onChange={(e) => setNom(e.target.value)} onBlur={() => nom.trim() && nom !== programme.nom && majProgramme({ nom: nom.trim() })}
+        <input aria-label="Nom de l'entraînement" maxLength={100} value={nom} onChange={(e) => setNom(e.target.value)} onBlur={() => nom.trim() && nom !== programme.nom && majProgramme({ nom: nom.trim() })}
           className="bg-transparent font-titre text-3xl font-bold outline-none border-b border-carte2 focus:border-accent pb-1" />
-        <input aria-label="Durée indicative" placeholder="Durée indicative (ex. ≈ 60 min)" value={duree} onChange={(e) => setDuree(e.target.value)} onBlur={() => duree !== (programme.duree ?? '') && majProgramme({ duree })}
+        <input aria-label="Durée indicative" maxLength={40} placeholder="Durée indicative (ex. ≈ 60 min)" value={duree} onChange={(e) => setDuree(e.target.value)} onBlur={() => duree !== (programme.duree ?? '') && majProgramme({ duree })}
           className="bg-transparent text-sm text-clair outline-none placeholder:text-doux" />
         <div className="grid grid-cols-3 gap-1.5">
           {CATEGORIES.map(([c, l]) => (
@@ -87,9 +87,9 @@ export default function ProgrammeEdition() {
               </div>
             </div>
             <div className="grid grid-cols-3 gap-2">
-              <ChampNombre libelle="Séries" valeur={l.seriesCibles} onValider={(v) => majLigne(l, { seriesCibles: Math.max(1, v) })} />
+              <ChampNombre libelle="Séries" valeur={l.seriesCibles} onValider={(v) => majLigne(l, { seriesCibles: Math.min(50, Math.max(1, v)) })} />
               <ChampTexte libelle="Reps" valeur={l.repsCibles} onValider={(v) => majLigne(l, { repsCibles: v })} />
-              <ChampNombre libelle="Repos (s)" valeur={l.reposSecondes} onValider={(v) => majLigne(l, { reposSecondes: Math.max(0, v) })} />
+              <ChampNombre libelle="Repos (s)" valeur={l.reposSecondes} onValider={(v) => majLigne(l, { reposSecondes: Math.min(3600, Math.max(0, v)) })} />
             </div>
           </Carte>
         ))}
@@ -125,7 +125,7 @@ function ChampTexte({ libelle, valeur, onValider }) {
   useEffect(() => setV(valeur ?? ''), [valeur])
   return (
     <label className="flex flex-col gap-1 text-xs text-doux">{libelle}
-      <input value={v} onChange={(e) => setV(e.target.value)} onBlur={() => v.trim() && v !== valeur && onValider(v.trim())}
+      <input value={v} maxLength={30} onChange={(e) => setV(e.target.value)} onBlur={() => v.trim() && v !== valeur && onValider(v.trim())}
         className="h-11 rounded-xl bg-carte2 px-3 text-base text-texte outline-none text-center" />
     </label>
   )

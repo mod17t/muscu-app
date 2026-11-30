@@ -1,9 +1,11 @@
 import { useEffect, useRef, useState } from 'react'
 import { useLiveQuery } from 'dexie-react-hooks'
-import { db, TABLES_SYNC, lireMeta } from '../lib/db'
+import { db, TABLES_SYNC, lireMeta, effacerDonneesLocales } from '../lib/db'
+import { valider, TAILLE_MAX_IMPORT, LIGNES_MAX_PAR_TABLE } from '../lib/validation'
+import { installerProgrammeDefaut } from '../lib/programmeDefaut'
 import { supabase, cloudConfigure } from '../lib/supabase'
 import { synchroniser } from '../lib/sync'
-import { etatPush, activerPush, desactiverPush, estInstallee } from '../lib/push'
+import { etatPush, activerPush, desactiverPush, estInstallee, annulerNotifRepos } from '../lib/push'
 import { Page, Retour, Carte, BoutonPrincipal, BoutonSecondaire } from '../components/ui'
 
 export default function Reglages() {
@@ -39,6 +41,12 @@ function Installation() {
   )
 }
 
+async function compterEnAttente() {
+  let n = 0
+  for (const t of Object.keys(TABLES_SYNC)) n += await db.table(t).where('dirty').equals(1).count()
+  return n
+}
+
 function Compte() {
   const [user, setUser] = useState(null)
   const [email, setEmail] = useState('')
@@ -47,11 +55,7 @@ function Compte() {
   const [msg, setMsg] = useState(null)
   const [occupe, setOccupe] = useState(false)
   const derniere = useLiveQuery(() => lireMeta('derniereSynchro'), [])
-  const enAttente = useLiveQuery(async () => {
-    let n = 0
-    for (const t of Object.keys(TABLES_SYNC)) n += await db.table(t).where('dirty').equals(1).count()
-    return n
-  }, [])
+  const enAttente = useLiveQuery(compterEnAttente, [])
 
   useEffect(() => {
     if (!supabase) return
@@ -93,6 +97,21 @@ function Compte() {
     setMsg(r.ok ? { texte: 'Synchronisé.' } : { erreur: true, texte: r.raison === 'hors-ligne' ? 'Pas de réseau.' : 'Non connecté.' })
   })
 
+  // Déconnexion : dernière synchro, puis on efface les données de ce téléphone
+  // (elles restent dans le cloud) pour que personne d'autre ne les voie ici.
+  const deconnecter = () => action(async () => {
+    if (!window.confirm('Se déconnecter ? Tes données seront effacées de ce téléphone (elles restent dans le cloud).')) return
+    const r = await synchroniser().catch(() => ({ ok: false }))
+    const restant = await compterEnAttente()
+    if ((!r.ok || restant > 0) && !window.confirm(`${restant} modification(s) n'ont pas pu être envoyées au cloud et seront perdues. Continuer ?`)) return
+    await annulerNotifRepos().catch(() => {})
+    await desactiverPush().catch(() => {})
+    await supabase.auth.signOut()
+    await effacerDonneesLocales()
+    await installerProgrammeDefaut()
+    setMsg({ texte: 'Déconnecté. Les données de ce téléphone ont été effacées.' })
+  })
+
   if (user) {
     return (
       <Section titre="Compte et synchro">
@@ -104,7 +123,7 @@ function Compte() {
         <Message m={msg} />
         <div className="flex gap-2.5">
           <BoutonSecondaire disabled={occupe} onClick={synchroMaintenant} className="flex-1">Synchroniser</BoutonSecondaire>
-          <BoutonSecondaire disabled={occupe} onClick={() => action(() => supabase.auth.signOut())}>Déconnexion</BoutonSecondaire>
+          <BoutonSecondaire disabled={occupe} onClick={deconnecter}>Déconnexion</BoutonSecondaire>
         </div>
       </Section>
     )
@@ -115,14 +134,14 @@ function Compte() {
       <p className="text-sm text-clair leading-relaxed">Connecte-toi pour sauvegarder tes séances dans le cloud et les retrouver sur un autre téléphone. Pas de mot de passe : tu reçois un code par email.</p>
       {etape === 'email' ? (
         <>
-          <input type="email" inputMode="email" autoComplete="email" placeholder="ton@email.fr" value={email} onChange={(e) => setEmail(e.target.value)}
+          <input type="email" inputMode="email" autoComplete="email" maxLength={254} placeholder="ton@email.fr" value={email} onChange={(e) => setEmail(e.target.value)}
             className="h-12 rounded-xl bg-carte2 px-4 text-base outline-none placeholder:text-doux" />
           <Message m={msg} />
           <BoutonPrincipal className="h-12 text-base" disabled={occupe || !email.includes('@')} onClick={envoyerCode}>Recevoir mon code</BoutonPrincipal>
         </>
       ) : (
         <>
-          <input inputMode="numeric" autoComplete="one-time-code" placeholder="Code reçu par email" value={code} onChange={(e) => setCode(e.target.value.replace(/\D/g, ''))}
+          <input inputMode="numeric" autoComplete="one-time-code" maxLength={10} placeholder="Code reçu par email" value={code} onChange={(e) => setCode(e.target.value.replace(/\D/g, '').slice(0, 10))}
             className="h-12 rounded-xl bg-carte2 px-4 text-center text-2xl tracking-[0.4em] outline-none placeholder:text-base placeholder:tracking-normal placeholder:text-doux" />
           <Message m={msg} />
           <BoutonPrincipal className="h-12 text-base" disabled={occupe || code.length < 6} onClick={verifier}>Me connecter</BoutonPrincipal>
@@ -190,14 +209,28 @@ function Sauvegarde() {
     e.target.value = ''
     if (!f) return
     try {
-      const data = JSON.parse(await f.text())
-      if (data.app !== 'muscu' || !data.tables) throw new Error('Ce fichier n\'est pas une sauvegarde Muscu.')
-      if (!window.confirm('Importer cette sauvegarde ? Les éléments du fichier remplacent ceux qui ont le même identifiant.')) return
+      if (f.size > TAILLE_MAX_IMPORT) throw new Error('Fichier trop gros (5 Mo maximum).')
+      let data
+      try { data = JSON.parse(await f.text()) } catch { throw new Error('Fichier illisible.') }
+      if (!data || data.app !== 'muscu' || typeof data.tables !== 'object') throw new Error("Ce fichier n'est pas une sauvegarde Muscu.")
+      // Chaque ligne est vérifiée (types, tailles, bornes) ; les lignes invalides sont ignorées.
+      const propres = {}
+      let ok = 0, rejetees = 0
       for (const t of Object.keys(TABLES_SYNC)) {
-        if (Array.isArray(data.tables[t])) await db.table(t).bulkPut(data.tables[t].map((o) => ({ ...o, dirty: 1 })))
+        const lignes = Array.isArray(data.tables[t]) ? data.tables[t].slice(0, LIGNES_MAX_PAR_TABLE) : []
+        propres[t] = []
+        for (const l of lignes) {
+          const v = valider(t, l)
+          if (v) { propres[t].push({ ...v, dirty: 1 }); ok++ } else rejetees++
+        }
       }
+      if (!ok) throw new Error('Aucune donnée valide dans ce fichier.')
+      if (!window.confirm(`Importer ${ok} élément(s)${rejetees ? ` (${rejetees} ignoré(s) car invalides)` : ''} ? Les éléments du fichier remplacent ceux qui ont le même identifiant.`)) return
+      await db.transaction('rw', Object.keys(TABLES_SYNC).map((t) => db.table(t)), async () => {
+        for (const t of Object.keys(TABLES_SYNC)) if (propres[t].length) await db.table(t).bulkPut(propres[t])
+      })
       synchroniser().catch(() => {})
-      setMsg({ texte: 'Sauvegarde importée.' })
+      setMsg({ texte: `Sauvegarde importée (${ok} éléments).` })
     } catch (err) { setMsg({ erreur: true, texte: err.message }) }
   }
 

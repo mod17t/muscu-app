@@ -77,7 +77,7 @@ export default function SeanceDetail() {
       </div>
 
       <label className="flex flex-col gap-1.5 mt-5 text-sm text-doux">Note
-        <textarea rows={3} value={note} onChange={(e) => setNote(e.target.value)} placeholder="Sensations, gêne, remarques…"
+        <textarea rows={3} maxLength={2000} value={note} onChange={(e) => setNote(e.target.value)} placeholder="Sensations, gêne, remarques…"
           onBlur={async () => { if (note !== (seance.note ?? '')) { await enregistrer('seances', { ...seance, note }); synchroBientot() } }}
           className="rounded-xl bg-carte p-3 text-base text-texte outline-none placeholder:text-doux" />
       </label>

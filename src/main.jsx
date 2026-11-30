@@ -22,7 +22,8 @@ installerProgrammeDefaut()
   .catch((e) => console.error('Programme par défaut', e))
   .finally(() => demarrerSynchroAuto((e) => console.warn('Synchro', e.message)))
 
-window.__db = db
+// Accès console à la base uniquement en développement.
+if (import.meta.env.DEV) window.__db = db
 
 createRoot(document.getElementById('root')).render(
   <StrictMode>

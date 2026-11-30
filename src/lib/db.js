@@ -64,3 +64,13 @@ export function dateDuJour(d = new Date()) {
   const p = (n) => String(n).padStart(2, '0')
   return `${d.getFullYear()}-${p(d.getMonth() + 1)}-${p(d.getDate())}`
 }
+
+// Efface tout ce qui est stocké sur ce téléphone (séances, programmes, réglages de synchro).
+// Utilisé à la déconnexion : les données restent dans le cloud.
+export async function effacerDonneesLocales() {
+  await db.transaction('rw', [...Object.keys(TABLES_SYNC).map((t) => db.table(t)), db.meta], async () => {
+    for (const t of Object.keys(TABLES_SYNC)) await db.table(t).clear()
+    await db.meta.clear()
+  })
+  for (const cle of ['seanceActive', 'minuteurRepos', 'notifRepos', 'clePush']) localStorage.removeItem(cle)
+}

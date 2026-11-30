@@ -1,9 +1,20 @@
 import { supabase, utilisateurConnecte } from './supabase'
-
-const CLE_VAPID = import.meta.env.VITE_VAPID_PUBLIC_KEY
+import { SUPABASE_URL } from '../config'
 
 export const pushSupporte = () =>
-  'serviceWorker' in navigator && 'PushManager' in window && 'Notification' in window && Boolean(CLE_VAPID)
+  Boolean(supabase) && 'serviceWorker' in navigator && 'PushManager' in window && 'Notification' in window
+
+// Clé publique VAPID : fournie par l'edge function (générée côté serveur).
+async function clePubliquePush() {
+  const enCache = localStorage.getItem('clePush')
+  if (enCache) return enCache
+  const r = await fetch(`${SUPABASE_URL}/functions/v1/send-push`, { method: 'GET' })
+  if (!r.ok) throw new Error('Service de notifications indisponible.')
+  const { clePublique } = await r.json()
+  if (typeof clePublique !== 'string' || !/^[A-Za-z0-9_-]{80,100}$/.test(clePublique)) throw new Error('Clé de notification invalide.')
+  localStorage.setItem('clePush', clePublique)
+  return clePublique
+}
 
 // Sur iPhone : il faut iOS 16.4+ et que l'appli soit ouverte depuis l'écran d'accueil.
 export const estInstallee = () =>
@@ -32,7 +43,7 @@ export async function activerPush() {
   if (perm !== 'granted') throw new Error('Notifications refusées. Autorise-les dans Réglages > Notifications > Muscu.')
   const reg = await navigator.serviceWorker.ready
   let abo = await reg.pushManager.getSubscription()
-  if (!abo) abo = await reg.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: base64VersUint8(CLE_VAPID) })
+  if (!abo) abo = await reg.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: base64VersUint8(await clePubliquePush()) })
   const j = abo.toJSON()
   const { error } = await supabase.from('abonnements_push').upsert(
     { endpoint: j.endpoint, p256dh: j.keys.p256dh, auth: j.keys.auth },
