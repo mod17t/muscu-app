@@ -97,8 +97,8 @@ const PROGS = [
 
 export async function installerProgrammeDefaut() {
   if (await lireMeta('programmeDefautInstalle')) return
-  const t = Date.now()
-  const base = { updatedAt: t, dirty: 1, deleted: 0 }
+  // updatedAt = 0 : toute version déjà modifiée dans le cloud passe devant.
+  const base = { updatedAt: 0, dirty: 1, deleted: 0 }
   await db.transaction('rw', db.exercices, db.programmes, db.lignes, db.meta, async () => {
     for (const [id, [nom, muscle, type]] of Object.entries(EX)) {
       if (!(await db.exercices.get(id))) await db.exercices.put({ id, nom, muscle, type, ...base })

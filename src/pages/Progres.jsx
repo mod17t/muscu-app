@@ -39,7 +39,10 @@ export default function Progres() {
 
   const exo = exos.find((e) => e.id === choix) ?? exos[0]
   const duree = exo.type === 'duree'
-  const mesureActive = duree ? 'duree' : mesure
+  const tout = series.filter((x) => x.exerciceId === exo.id)
+  // Poids du corps sans lest : on suit les répétitions.
+  const enReps = exo.type === 'corps' && tout.every((x) => !x.poidsKg)
+  const mesureActive = duree ? 'duree' : enReps ? 'reps' : mesure
 
   // Une valeur par séance pour cet exercice.
   const parSeance = new Map()
@@ -51,6 +54,7 @@ export default function Progres() {
     .map(([sid, ss]) => {
       const se = seanceParId.get(sid)
       const valeur = duree ? Math.max(...ss.map((x) => x.dureeS ?? 0))
+        : enReps ? Math.max(...ss.map((x) => x.reps ?? 0))
         : mesureActive === 'max' ? Math.max(...ss.map((x) => x.poidsKg ?? 0))
           : mesureActive === 'rm' ? Math.max(...ss.map((x) => unRM(x.poidsKg, x.reps)))
             : ss.reduce((t, x) => t + (x.poidsKg ?? 0) * (x.reps ?? 0), 0)
@@ -58,12 +62,12 @@ export default function Progres() {
     })
     .sort((a, b) => a.debut - b.debut)
 
-  const tout = series.filter((x) => x.exerciceId === exo.id)
   const record = duree ? null : tout.reduce((m, x) => (!m || x.poidsKg > m.poidsKg || (x.poidsKg === m.poidsKg && x.reps > m.reps) ? x : m), null)
   const meilleurRM = duree ? 0 : Math.max(...tout.map((x) => unRM(x.poidsKg, x.reps)))
   const meilleureDuree = duree ? Math.max(...tout.map((x) => x.dureeS ?? 0)) : 0
   const ecart = points.length > 1 ? points[points.length - 1].valeur - points[0].valeur : 0
-  const unite = duree ? 's' : 'kg'
+  const unite = duree ? 's' : enReps ? 'reps' : 'kg'
+  const titreMesure = duree ? 'Durée max' : enReps ? 'Répétitions max' : MESURES[mesure].libelle
 
   return (
     <Page titre="Progression">
@@ -71,7 +75,7 @@ export default function Progres() {
         {exos.map((e) => <Puce key={e.id} actif={e.id === exo.id} onClick={() => setChoix(e.id)}>{e.nom}</Puce>)}
       </div>
 
-      {!duree && (
+      {!duree && !enReps && (
         <div className="grid grid-cols-3 gap-1.5 mt-3">
           {Object.entries(MESURES).map(([k, m]) => (
             <button key={k} type="button" onClick={() => setMesure(k)}
@@ -82,7 +86,7 @@ export default function Progres() {
 
       <Carte className="mt-3 flex flex-col gap-2">
         <div className="flex items-baseline justify-between">
-          <span className="text-sm text-doux">{duree ? 'Durée max' : MESURES[mesure].libelle} · {points.length} séance{points.length > 1 ? 's' : ''}</span>
+          <span className="text-sm text-doux">{titreMesure} · {points.length} séance{points.length > 1 ? 's' : ''}</span>
           {points.length > 1 && (
             <span className={`text-sm font-semibold ${ecart >= 0 ? 'text-[#8FE3B0]' : 'text-[#FF8A80]'}`}>{ecart >= 0 ? '+' : ''}{String(arrondi(ecart)).replace('.', ',')} {unite}</span>
           )}
@@ -96,8 +100,8 @@ export default function Progres() {
           <span className="font-titre text-xl font-bold">{duree ? `${meilleureDuree} s` : resumeSerie(record, exo.type)}</span>
         </Carte>
         <Carte className="flex flex-col gap-1">
-          <span className="text-[13px] text-doux">{duree ? 'Séries faites' : '1RM estimé'}</span>
-          <span className="font-titre text-xl font-bold">{duree ? tout.length : meilleurRM ? formatKg(arrondi(meilleurRM)) : '–'}</span>
+          <span className="text-[13px] text-doux">{duree || enReps ? 'Séries faites' : '1RM estimé'}</span>
+          <span className="font-titre text-xl font-bold">{duree || enReps ? tout.length : meilleurRM ? formatKg(arrondi(meilleurRM)) : '–'}</span>
         </Carte>
       </div>
 

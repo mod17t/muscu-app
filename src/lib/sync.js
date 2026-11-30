@@ -30,7 +30,7 @@ function versLocal(o) {
 
 let enCours = null
 
-// Envoie les modifications locales puis récupère celles du cloud.
+// Récupère les modifications du cloud puis envoie celles du téléphone.
 // Dernière modification gagnante (updatedAt).
 export function synchroniser() {
   if (!enCours) enCours = faireSynchro().finally(() => { enCours = null })
@@ -43,24 +43,8 @@ async function faireSynchro() {
   if (!user) return { ok: false, raison: 'non-connecte' }
 
   for (const [local, { distant, cle }] of Object.entries(TABLES_SYNC)) {
-    // 1. Envoi
-    const aEnvoyer = await db.table(local).where('dirty').equals(1).toArray()
-    for (let i = 0; i < aEnvoyer.length; i += 200) {
-      const paquet = aEnvoyer.slice(i, i + 200)
-      const { error } = await supabase
-        .from(distant)
-        .upsert(paquet.map(versDistant), { onConflict: cle === 'date' ? 'user_id,date' : 'id' })
-      if (error) throw new Error(`${distant} : ${error.message}`)
-      await db.transaction('rw', db.table(local), async () => {
-        for (const o of paquet) {
-          const actuel = await db.table(local).get(o[cle])
-          // Ne pas effacer le drapeau si la ligne a changé pendant l'envoi.
-          if (actuel && actuel.updatedAt === o.updatedAt) await db.table(local).update(o[cle], { dirty: 0 })
-        }
-      })
-    }
-
-    // 2. Réception (par date de passage sur le serveur, pas l'horloge du téléphone)
+    // 1. Réception d'abord (par date de passage sur le serveur, pas l'horloge du téléphone).
+    // Ainsi, sur un nouveau téléphone, le programme modifié dans le cloud remplace le programme par défaut.
     const cleMeta = `derniereReception:${local}`
     let depuis = await lireMeta(cleMeta, '1970-01-01T00:00:00Z')
     for (;;) {
@@ -84,6 +68,22 @@ async function faireSynchro() {
       depuis = data[data.length - 1].synced_at
       await ecrireMeta(cleMeta, depuis)
       if (data.length < 1000) break
+    }
+    // 2. Envoi des modifications locales
+    const aEnvoyer = await db.table(local).where('dirty').equals(1).toArray()
+    for (let i = 0; i < aEnvoyer.length; i += 200) {
+      const paquet = aEnvoyer.slice(i, i + 200)
+      const { error } = await supabase
+        .from(distant)
+        .upsert(paquet.map(versDistant), { onConflict: `user_id,${cle}` })
+      if (error) throw new Error(`${distant} : ${error.message}`)
+      await db.transaction('rw', db.table(local), async () => {
+        for (const o of paquet) {
+          const actuel = await db.table(local).get(o[cle])
+          // Ne pas effacer le drapeau si la ligne a changé pendant l'envoi.
+          if (actuel && actuel.updatedAt === o.updatedAt) await db.table(local).update(o[cle], { dirty: 0 })
+        }
+      })
     }
   }
   await ecrireMeta('derniereSynchro', Date.now())

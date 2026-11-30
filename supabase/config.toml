@@ -1,0 +1,4 @@
+# Seule la partie utile au déploiement de la fonction.
+# La fonction est protégée par le secret CRON_SECRET, pas par un JWT.
+[functions.send-push]
+verify_jwt = false
