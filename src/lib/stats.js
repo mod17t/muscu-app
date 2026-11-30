@@ -1,0 +1,54 @@
+import { dateDuJour } from './db'
+
+// 1RM estimé (formule d'Epley). Seulement pour des séries "lourdes" (≤ 12 reps) pour rester fiable.
+export const unRM = (poids, reps) => (poids > 0 && reps > 0 && reps <= 12 ? poids * (1 + reps / 30) : 0)
+
+export const arrondi = (n, pas = 0.5) => Math.round(n / pas) * pas
+
+export function formatKg(n) {
+  if (n == null) return '–'
+  return `${Number.isInteger(n) ? n : n.toFixed(1).replace('.', ',')} kg`
+}
+
+export function resumeSerie(serie, type) {
+  if (type === 'duree') return `${serie.dureeS ?? 0} s`
+  if (type === 'corps' && !serie.poidsKg) return `${serie.reps} reps`
+  return `${formatKg(serie.poidsKg)} × ${serie.reps}`
+}
+
+// Statut d'un jour : manuel s'il existe, sinon "présent" automatique si une séance a eu lieu.
+export function statutDuJour(date, presencesParDate, datesAvecSeance) {
+  const m = presencesParDate.get(date)
+  if (m && !m.deleted) return { statut: m.statut, source: 'MANUEL' }
+  if (datesAvecSeance.has(date)) return { statut: 'PRESENT', source: 'AUTO' }
+  return { statut: null, source: null }
+}
+
+export const NOMS_JOURS = ['dim.', 'lun.', 'mar.', 'mer.', 'jeu.', 'ven.', 'sam.']
+export const NOMS_MOIS = ['janvier', 'février', 'mars', 'avril', 'mai', 'juin', 'juillet', 'août', 'septembre', 'octobre', 'novembre', 'décembre']
+
+const MOIS_COURTS = ['janv.', 'févr.', 'mars', 'avr.', 'mai', 'juin', 'juil.', 'août', 'sept.', 'oct.', 'nov.', 'déc.']
+const JOURS_LONGS = ['Dimanche', 'Lundi', 'Mardi', 'Mercredi', 'Jeudi', 'Vendredi', 'Samedi']
+
+// "lun. 30 nov." ou "Lundi 30 novembre"
+export function dateLisible(iso, long = false) {
+  const [a, m, j] = iso.split('-').map(Number)
+  const d = new Date(a, m - 1, j)
+  return long ? `${JOURS_LONGS[d.getDay()]} ${j} ${NOMS_MOIS[m - 1]}` : `${NOMS_JOURS[d.getDay()]} ${j} ${MOIS_COURTS[m - 1]}`
+}
+
+// Lundi de la semaine d'une date
+export function lundiDe(d = new Date()) {
+  const r = new Date(d.getFullYear(), d.getMonth(), d.getDate())
+  r.setDate(r.getDate() - ((r.getDay() + 6) % 7))
+  return r
+}
+
+export function joursDeLaSemaine(d = new Date()) {
+  const l = lundiDe(d)
+  return Array.from({ length: 7 }, (_, i) => {
+    const x = new Date(l)
+    x.setDate(l.getDate() + i)
+    return dateDuJour(x)
+  })
+}

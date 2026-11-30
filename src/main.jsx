@@ -1,0 +1,33 @@
+import { StrictMode } from 'react'
+import { createRoot } from 'react-dom/client'
+import { BrowserRouter } from 'react-router-dom'
+import { registerSW } from 'virtual:pwa-register'
+import '@fontsource/inter/400.css'
+import '@fontsource/inter/500.css'
+import '@fontsource/inter/600.css'
+import '@fontsource/space-grotesk/500.css'
+import '@fontsource/space-grotesk/700.css'
+import './index.css'
+import App from './App'
+import { installerProgrammeDefaut } from './lib/programmeDefaut'
+import { demarrerSynchroAuto } from './lib/sync'
+import { db } from './lib/db'
+
+registerSW({ immediate: true })
+
+// Demande au navigateur de ne pas effacer la base locale.
+navigator.storage?.persist?.().catch(() => {})
+
+installerProgrammeDefaut()
+  .catch((e) => console.error('Programme par défaut', e))
+  .finally(() => demarrerSynchroAuto((e) => console.warn('Synchro', e.message)))
+
+window.__db = db
+
+createRoot(document.getElementById('root')).render(
+  <StrictMode>
+    <BrowserRouter>
+      <App />
+    </BrowserRouter>
+  </StrictMode>,
+)

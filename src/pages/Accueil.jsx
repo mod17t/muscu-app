@@ -1,0 +1,128 @@
+import { useEffect, useState } from 'react'
+import { Link, useNavigate } from 'react-router-dom'
+import { useLiveQuery } from 'dexie-react-hooks'
+import { db, vivants, dateDuJour } from '../lib/db'
+import { demarrerSeance, lireSeanceActive, programmeSuggere } from '../lib/seanceActive'
+import { statutDuJour, joursDeLaSemaine, dateLisible } from '../lib/stats'
+import { Page, Carte, IcoPlay, IcoReglages } from '../components/ui'
+
+const STYLE_JOUR = {
+  PRESENT: 'bg-accent text-[#141414] font-semibold',
+  ABSENT: 'bg-bord text-texte',
+  REPOS: 'border border-repos text-[#CFE5FF]',
+  MALADE: 'border border-dashed border-clair text-clair',
+}
+
+export default function Accueil() {
+  const nav = useNavigate()
+  const [active, setActive] = useState(lireSeanceActive)
+  useEffect(() => {
+    const maj = () => setActive(lireSeanceActive())
+    window.addEventListener('seance-active', maj)
+    return () => window.removeEventListener('seance-active', maj)
+  }, [])
+
+  const donnees = useLiveQuery(async () => {
+    const programmes = vivants(await db.programmes.toArray())
+    const seances = vivants(await db.seances.toArray())
+    const presences = vivants(await db.presences.toArray())
+    const lignes = vivants(await db.lignes.toArray())
+    return { programmes, seances, presences, lignes }
+  }, [])
+
+  const nomsExos = useNomsExercices()
+  if (!donnees) return <Page />
+  const { programmes, seances, presences, lignes } = donnees
+  const suggere = programmeSuggere(programmes, seances)
+  const lignesSuggere = lignes.filter((l) => l.programmeId === suggere?.id).sort((a, b) => a.ordre - b.ordre)
+
+  const auj = dateDuJour()
+  const dates = new Set(seances.map((s) => s.date))
+  const parDate = new Map(presences.map((p) => [p.date, p]))
+  const semaine = joursDeLaSemaine()
+  const mois = auj.slice(0, 7)
+  const nbMois = new Set(seances.filter((s) => s.date.startsWith(mois)).map((s) => s.date)).size
+  const derniere = [...seances].filter((s) => s.fin).sort((a, b) => b.debut - a.debut)[0]
+  const faitesSemaine = new Set(seances.filter((s) => semaine.includes(s.date) && programmes.find((p) => p.id === s.programmeId)?.categorie === 'principal').map((s) => s.programmeId)).size
+
+  const lancer = async (id) => {
+    await demarrerSeance(id)
+    nav('/seance')
+  }
+
+  return (
+    <Page>
+      <header className="flex items-start justify-between pt-3 pb-5">
+        <div>
+          <p className="text-sm text-doux">{dateLisible(auj, true)}</p>
+          <h1 className="font-titre text-3xl font-bold">{active ? 'Séance en cours' : 'Séance du jour'}</h1>
+        </div>
+        <Link to="/reglages" aria-label="Réglages" className="w-11 h-11 rounded-xl bg-carte flex items-center justify-center text-clair"><IcoReglages taille={22} /></Link>
+      </header>
+
+      {active ? (
+        <Carte className="flex flex-col gap-3.5 p-5 border-2 border-accent">
+          <p className="text-clair">Ta séance est toujours ouverte.</p>
+          <Link to="/seance" className="h-16 rounded-2xl bg-accent text-[#141414] text-lg font-semibold flex items-center justify-center gap-2.5"><IcoPlay taille={22} />Reprendre la séance</Link>
+        </Carte>
+      ) : suggere ? (
+        <Carte className="flex flex-col gap-3.5 p-5">
+          <div className="flex items-center justify-between gap-2">
+            <span className="font-titre text-2xl font-bold">{suggere.nom}</span>
+            {suggere.categorie === 'principal' && (
+              <span className="text-xs text-accent-clair bg-[#3A2412] px-2.5 py-1 rounded-full whitespace-nowrap">Séance {Math.min(faitesSemaine + 1, 3)} / 3</span>
+            )}
+          </div>
+          <p className="text-sm text-doux">{lignesSuggere.length} exercices{suggere.duree ? ` · ${suggere.duree}` : ''}</p>
+          <p className="text-sm text-clair leading-relaxed">{lignesSuggere.map((l) => nomsExos.get(l.exerciceId)).filter(Boolean).join(', ')}</p>
+          <button type="button" onClick={() => lancer(suggere.id)} className="h-16 rounded-2xl bg-accent text-[#141414] text-lg font-semibold flex items-center justify-center gap-2.5">
+            <IcoPlay taille={22} />Démarrer la séance
+          </button>
+          <Link to="/programmes" className="self-center text-sm text-doux py-1.5">Choisir une autre séance</Link>
+        </Carte>
+      ) : null}
+
+      <section className="mt-6">
+        <div className="flex items-baseline justify-between mb-2.5">
+          <h2 className="font-semibold">Cette semaine</h2>
+          <Link to="/calendrier" className="text-[13px] text-accent">Calendrier</Link>
+        </div>
+        <div className="grid grid-cols-7 gap-1.5">
+          {semaine.map((d, i) => {
+            const { statut } = statutDuJour(d, parDate, dates)
+            const style = statut ? STYLE_JOUR[statut] : d === auj ? 'border-2 border-accent font-semibold' : 'bg-carte text-doux'
+            return (
+              <div key={d} className="flex flex-col items-center gap-1.5">
+                <span className="text-xs text-doux">{'LMMJVSD'[i]}</span>
+                <span className={`w-10 h-10 rounded-xl flex items-center justify-center text-sm ${style}`}>{Number(d.slice(8))}</span>
+              </div>
+            )
+          })}
+        </div>
+      </section>
+
+      <section className="mt-6 grid grid-cols-2 gap-3">
+        <Carte className="flex flex-col gap-1">
+          <span className="text-[13px] text-doux">Séances ce mois</span>
+          <span className="font-titre text-3xl font-bold">{nbMois}</span>
+        </Carte>
+        <Link to={derniere ? `/historique/${derniere.id}` : '/historique'} className="bg-carte rounded-2xl p-4 flex flex-col gap-1">
+          <span className="text-[13px] text-doux">Dernière séance</span>
+          {derniere ? (
+            <>
+              <span className="font-semibold">{derniere.nomProgramme}</span>
+              <span className="text-[13px] text-doux">{dateLisible(derniere.date)} · {Math.round((derniere.fin - derniere.debut) / 60000)} min</span>
+            </>
+          ) : <span className="text-sm text-clair">Aucune pour l'instant</span>}
+        </Link>
+      </section>
+
+      <Link to="/historique" className="mt-3 block text-center text-sm text-doux py-2">Tout l'historique</Link>
+    </Page>
+  )
+}
+
+function useNomsExercices() {
+  const exos = useLiveQuery(() => db.exercices.toArray(), []) ?? []
+  return new Map(exos.map((e) => [e.id, e.nom]))
+}
