@@ -7,7 +7,7 @@ import {
 } from '../../lib/courses'
 import { synchroBientot } from '../../lib/sync'
 import { jouer } from '../../lib/sons'
-import { Carte, Feuille, BoutonSecondaire, IcoPlus, IcoCheck, IcoCroix, IcoPartage, IcoPanier, IcoMenu } from '../../components/ui'
+import { Carte, Feuille, BoutonSecondaire, IcoPlus, IcoCheck, IcoCroix, IcoPartage, IcoPanier, IcoMenu, IcoCorbeille } from '../../components/ui'
 
 export default function VueCourses({ profil, courses, notifier, aller }) {
   const menu = useMenu(profil.id)
@@ -114,9 +114,15 @@ export default function VueCourses({ profil, courses, notifier, aller }) {
       ) : (
         <>
           <div className="mb-4">
-            <div className="flex justify-between text-[13px] mb-1.5">
-              <span className="text-doux">{panier.length} / {courses.length} dans le panier</span>
-              {total > 0 && <span className="text-clair">≈ {formatPrix(total)}{sansPrix ? ` + ${sansPrix} sans prix` : ''}</span>}
+            <div className="flex items-center justify-between gap-3 text-[13px] mb-1.5">
+              <span className="text-doux">
+                {panier.length} / {courses.length} dans le panier
+                {total > 0 && <span className="text-clair"> · ≈ {formatPrix(total)}{sansPrix ? ` + ${sansPrix} sans prix` : ''}</span>}
+              </span>
+              <button type="button" onClick={() => setConfirmer(true)} aria-label="Vider toute la liste"
+                className="shrink-0 h-9 px-3 -my-1 rounded-full bg-[#3A1A1A] text-[#FF8A80] font-semibold flex items-center gap-1.5">
+                <IcoCorbeille taille={15} />Vider
+              </button>
             </div>
             <div className="h-1.5 rounded-full bg-carte2 overflow-hidden">
               <div className="h-full bg-ok rounded-full transition-all" style={{ width: `${(panier.length / courses.length) * 100}%` }} />
@@ -146,7 +152,6 @@ export default function VueCourses({ profil, courses, notifier, aller }) {
             </section>
           )}
 
-          <button type="button" onClick={() => setConfirmer(true)} className="w-full h-11 text-sm font-semibold text-doux">Vider toute la liste</button>
           <p className="text-xs text-doux mt-1 mb-2">Total estimé avec des prix indicatifs : le vrai prix dépend du magasin.</p>
         </>
       )}
