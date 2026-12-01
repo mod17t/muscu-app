@@ -5,7 +5,7 @@ import { recetteParId, recettesPour } from '../../lib/recettes'
 import { alimentParId, formatQte, formatPrix, normaliserTexte } from '../../lib/aliments'
 import {
   CRENEAUX, CIBLES, JOURS_POSSIBLES, BUDGET_SEMAINE, budgetPour, genererMenu, changerRecette, poserRecette, menuVide,
-  totalJour, resumeMenu, articlesDuMenu, dateDuJourMenu, portionDe, nouvelleGraine,
+  totalJour, resumeMenu, articlesDuMenu, dateDuJourMenu, portionDe, nouvelleGraine, momentsSansFavori,
 } from '../../lib/menus'
 import { ajouterArticles } from '../../lib/courses'
 import { synchroBientot } from '../../lib/sync'
@@ -31,9 +31,12 @@ export function useMenu(profilId) {
   }, [profilId])
 }
 
-export default function VueMenu({ profil, notifier, aller }) {
+const NOM_MOMENT = { matin: 'petit-déj', repas: 'repas', collation: 'collation' }
+
+export default function VueMenu({ profil, notifier, aller, favoris = new Set() }) {
   const menu = useMenu(profil.id)
   const [nbJours, setNbJours] = useState(7)
+  const [depuisFavoris, setDepuisFavoris] = useState(false)
   const [remplacer, setRemplacer] = useState(false)
   const [choix, setChoix] = useState(null) // { d, creneau }
 
@@ -44,7 +47,12 @@ export default function VueMenu({ profil, notifier, aller }) {
   const generer = async () => {
     jouer('ajout')
     setRemplacer(false)
-    await sauver(genererMenu({ profilId: profil.id, nbJours, graine: nouvelleGraine(), precedent: menu, debut: dateDuJour() }))
+    const seulement = depuisFavoris ? favoris : null
+    await sauver(genererMenu({ profilId: profil.id, nbJours, graine: nouvelleGraine(), precedent: menu, debut: dateDuJour(), seulement }))
+    if (seulement) {
+      const manquants = momentsSansFavori(profil.id, seulement)
+      if (manquants.length) notifier(`Pas encore de favori pour : ${manquants.map((m) => NOM_MOMENT[m]).join(', ')}. L’appli a complété avec ses recettes.`)
+    }
   }
   const aLaMain = async () => {
     jouer('clic')
@@ -65,7 +73,7 @@ export default function VueMenu({ profil, notifier, aller }) {
           L’appli compose un menu pour {profil.nom} : 4 repas par jour, au moins {nombre(cible.kcal)} kcal et {cible.prot} g de protéines chaque jour,
           pour {BUDGET_SEMAINE} € de courses maximum la semaine. Un menu différent à chaque fois. Tu changes ce que tu veux, puis ta liste de courses se remplit en un appui.
         </p>
-        <Options nbJours={nbJours} setNbJours={setNbJours} />
+        <Options nbJours={nbJours} setNbJours={setNbJours} depuisFavoris={depuisFavoris} setDepuisFavoris={setDepuisFavoris} nbFavoris={favoris.size} />
         <BoutonPrincipal onClick={generer}>Créer mon menu</BoutonPrincipal>
         <button type="button" onClick={aLaMain} className="h-11 text-[15px] font-semibold text-clair">Le faire moi-même</button>
       </Carte>
@@ -115,7 +123,7 @@ export default function VueMenu({ profil, notifier, aller }) {
                       {r ? <>{r.nom}{f > 1 && <span className="ml-1.5 text-[12px] font-semibold text-accent-clair">{portionTexte(f)}</span>}</> : <span className="text-accent font-semibold flex items-center gap-1"><IcoPlus taille={14} />Choisir</span>}
                     </button>
                     {r && (
-                      <button type="button" aria-label={`Changer : ${r.nom}`} onClick={() => { jouer('clic'); sauver(changerRecette(menu, d, c.id)) }}
+                      <button type="button" aria-label={`Changer : ${r.nom}`} onClick={() => { jouer('clic'); sauver(changerRecette(menu, d, c.id, undefined, depuisFavoris ? favoris : null)) }}
                         className="w-9 h-9 shrink-0 rounded-full bg-carte2 flex items-center justify-center text-clair"><IcoRafraichir taille={16} /></button>
                     )}
                   </div>
@@ -134,7 +142,7 @@ export default function VueMenu({ profil, notifier, aller }) {
 
       <Feuille ouverte={remplacer} onFermer={() => setRemplacer(false)} titre="Nouveau menu">
         <p className="text-sm text-clair mb-3">Ton menu actuel sera remplacé par un nouveau, différent.</p>
-        <Options nbJours={nbJours} setNbJours={setNbJours} />
+        <Options nbJours={nbJours} setNbJours={setNbJours} depuisFavoris={depuisFavoris} setDepuisFavoris={setDepuisFavoris} nbFavoris={favoris.size} />
         <div className="flex flex-col gap-2 mt-4">
           <BoutonPrincipal onClick={generer}>Composer un nouveau menu</BoutonPrincipal>
           <BoutonSecondaire className="h-12" onClick={async () => { setRemplacer(false); await aLaMain() }}>Repartir d’un menu vide</BoutonSecondaire>
@@ -151,12 +159,14 @@ export default function VueMenu({ profil, notifier, aller }) {
   )
 }
 
-function Options({ nbJours, setNbJours }) {
+function Options({ nbJours, setNbJours, depuisFavoris, setDepuisFavoris, nbFavoris }) {
   return (
     <div>
       <div className="flex flex-wrap gap-2">
         {JOURS_POSSIBLES.map((n) => <Puce key={n} actif={nbJours === n} onClick={() => setNbJours(n)}>{n} jours</Puce>)}
+        <Puce actif={depuisFavoris} onClick={() => setDepuisFavoris(!depuisFavoris)}>★ Seulement mes favoris{nbFavoris ? ` (${nbFavoris})` : ''}</Puce>
       </div>
+      {depuisFavoris && !nbFavoris && <p className="text-[12px] text-[#FFD66B] mt-2">Tu n’as pas encore de favori : touche l’étoile d’une recette dans l’onglet Recettes.</p>}
       <p className="text-[12px] text-doux mt-2">Budget courses : {formatPrix(budgetPour(nbJours))} maximum pour {nbJours} jours.</p>
     </div>
   )

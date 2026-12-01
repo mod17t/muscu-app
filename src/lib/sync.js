@@ -13,7 +13,7 @@ const versSnake = (s) => s.replace(/[A-Z]/g, (m) => '_' + m.toLowerCase())
 const versCamel = (s) => s.replace(/_([a-z])/g, (_, c) => c.toUpperCase())
 
 // Colonnes purement locales ou gérées par le serveur.
-const LOCAL_SEUL = ['dirty']
+const LOCAL_SEUL = ['dirty', 'auteurId']
 const SERVEUR_SEUL = ['user_id', 'synced_at']
 
 function versDistant(o) {
@@ -28,6 +28,8 @@ function versDistant(o) {
 function versLocal(o) {
   const r = {}
   for (const [k, v] of Object.entries(o)) {
+    // Lignes partagées (recettes) : on garde qui les a créées, pour savoir si on peut les modifier.
+    if (k === 'user_id') { r.auteurId = v; continue }
     if (SERVEUR_SEUL.includes(k)) continue
     const c = versCamel(k)
     // Postgres "numeric" peut arriver en texte : on le remet en nombre.
@@ -83,7 +85,7 @@ async function faireSynchro({ reessayerRefusees = false } = {}) {
   for (const [local, { distant, cle }] of Object.entries(TABLES_SYNC)) {
     try {
       await recevoir(local, distant, cle, toujoursValide)
-      refusees += await envoyer(local, distant, cle, toujoursValide, reessayerRefusees)
+      refusees += await envoyer(local, distant, cle, toujoursValide, reessayerRefusees, user.id)
     } catch (e) {
       if (gen !== generation) throw e
       erreurs.push(`${distant} : ${e.message}`)
@@ -138,12 +140,16 @@ async function marquer(local, cle, lignes, dirty, toujoursValide) {
 }
 
 // 2. Envoi des modifications locales. Renvoie le nombre de lignes refusées.
-async function envoyer(local, distant, cle, toujoursValide, reessayerRefusees) {
+async function envoyer(local, distant, cle, toujoursValide, reessayerRefusees, moi) {
   if (reessayerRefusees) {
     toujoursValide()
     await db.table(local).where('dirty').equals(REFUSEE).modify({ dirty: A_ENVOYER })
   }
-  const aEnvoyer = await db.table(local).where('dirty').equals(A_ENVOYER).toArray()
+  const lues = await db.table(local).where('dirty').equals(A_ENVOYER).toArray()
+  // Ligne partagée créée par un autre compte (ex. recette de Morgane) : jamais renvoyée en notre nom.
+  const dAutrui = lues.filter((o) => o.auteurId && o.auteurId !== moi)
+  if (dAutrui.length) await marquer(local, cle, dAutrui, 0, toujoursValide)
+  const aEnvoyer = lues.filter((o) => !o.auteurId || o.auteurId === moi)
   // Une ligne que Postgres refuserait (contrainte, date impossible…) n'est pas envoyée.
   const prets = []
   const invalides = []

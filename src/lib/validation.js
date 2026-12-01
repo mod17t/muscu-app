@@ -101,6 +101,36 @@ const joursMenu = (v) => {
   return jours
 }
 
+// Recette créée dans l'appli : ingrédients [aliment, quantité, unité ?] (1 à 25),
+// étapes (0 à 15 lignes de 300 caractères au plus).
+const ingredientsRecette = (v) => {
+  if (!Array.isArray(v) || v.length < 1 || v.length > 25) return undefined
+  const r = []
+  for (const x of v) {
+    if (!Array.isArray(x) || x.length < 2 || x.length > 3 || slug(x[0]) === undefined) return undefined
+    if (typeof x[1] !== 'number' || !Number.isFinite(x[1]) || !(x[1] > 0 && x[1] <= 5000)) return undefined
+    if (x.length === 3 && x[2] !== null && !['cs', 'cc'].includes(x[2])) return undefined
+    r.push(x.length === 3 && x[2] ? [x[0], x[1], x[2]] : [x[0], x[1]])
+  }
+  return r
+}
+const etapesRecette = (v) => {
+  if (v == null) return []
+  if (!Array.isArray(v) || v.length > 15) return undefined
+  const r = []
+  for (const e of v) {
+    if (typeof e !== 'string' || !texteSain(e) || longueur(e) < 1 || longueur(e) > 300) return undefined
+    r.push(e)
+  }
+  return r
+}
+const nomRecette = regle(
+  (v) => (typeof v === 'string' && texteSain(v) && longueur(v.trim()) >= 2 && longueur(v) <= 80 ? v : undefined),
+  (v) => (typeof v === 'string' ? couper(nettoyer(v), 80) : v),
+)
+// Auteur d'une ligne partagée : rempli par le serveur (user_id), jamais envoyé.
+const idOptionnel = (v) => (v == null ? null : texte(64, true)(v))
+
 const COMMUN = { updatedAt: horodatage, deleted: (v) => (v === 1 || v === true ? 1 : 0) }
 
 export const SCHEMAS = {
@@ -130,6 +160,11 @@ export const SCHEMAS = {
   },
   favoris: { id: slug, ...COMMUN },
   menus: { id: parmi(['kader', 'morgane']), debut: dateIso, jours: joursMenu, graine: entier(0, 4294967295, true), ...COMMUN },
+  recettesPerso: {
+    id, nom: nomRecette, moment: parmi(['matin', 'repas', 'collation']), pour: parmi(['tous', 'kader', 'morgane']),
+    minutes: entier(1, 600, true), portions: entier(1, 12, true), ingredients: ingredientsRecette, etapes: etapesRecette,
+    auteur: texte(30), auteurId: idOptionnel, ...COMMUN,
+  },
 }
 
 // Règles entre plusieurs champs (les mêmes que les contraintes SQL).

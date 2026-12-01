@@ -31,6 +31,11 @@ db.version(4).stores({
   menus: 'id, dirty',
 })
 
+// v5 : recettes créées dans l'appli, partagées entre les comptes invités
+db.version(5).stores({
+  recettesPerso: 'id, dirty',
+})
+
 // Tables synchronisées avec Supabase : nom local -> nom distant + clé primaire.
 export const TABLES_SYNC = {
   exercices: { distant: 'exercices', cle: 'id' },
@@ -43,6 +48,7 @@ export const TABLES_SYNC = {
   courses: { distant: 'courses', cle: 'id' },
   favoris: { distant: 'recettes_favorites', cle: 'id' },
   menus: { distant: 'menus', cle: 'id' },
+  recettesPerso: { distant: 'recettes_perso', cle: 'id' },
 }
 
 export const nouvelId = () => crypto.randomUUID()

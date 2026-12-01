@@ -174,7 +174,8 @@ const BRUTES = [
 // Calcul des apports et du prix d'une recette, par portion.
 function enrichir(rec) {
   let kcal = 0, prot = 0, prix = 0
-  const ingredients = rec.ingredients.map(([id, q, unite]) => {
+  // Aliment inconnu (recette créée avec une ancienne version du catalogue) : ignoré.
+  const ingredients = rec.ingredients.filter(([id]) => alimentParId(id)).map(([id, q, unite]) => {
     const al = alimentParId(id)
     const u = unite ?? al.u
     const qBase = enUniteDeBase(al, q, u)
@@ -199,9 +200,28 @@ const PAR_ID = new Map(RECETTES.map((x) => [x.id, x]))
 // Recettes renommées : les menus et favoris déjà enregistrés les retrouvent.
 const ANCIENS_IDS = { 'gratin-pates-jambon': 'gratin-pates-dinde' }
 export const idRecetteActuel = (id) => ANCIENS_IDS[id] ?? id
-export const recetteParId = (id) => PAR_ID.get(idRecetteActuel(id)) ?? null
 
-export const recettesPour = (profilId) => RECETTES.filter((x) => x.pour === 'tous' || x.pour === profilId)
+// Recettes créées dans l'appli (par Kader ou Morgane), partagées entre les comptes.
+// Elles passent par le même calcul que les recettes fournies.
+let PERSO = []
+let PERSO_PAR_ID = new Map()
+export function definirRecettesPerso(lignes = []) {
+  PERSO = lignes
+    .filter((l) => !l.deleted && Array.isArray(l.ingredients))
+    .map((l) => enrichir(r(l.id, l.nom, l.pour, l.moment, l.minutes, l.portions, l.ingredients, l.etapes ?? [],
+      { perso: true, auteur: l.auteur ?? null, auteurId: l.auteurId ?? null, brute: l })))
+    .filter((x) => x.ingredients.length > 0)
+    .sort((a, b) => a.nom.localeCompare(b.nom, 'fr'))
+  PERSO_PAR_ID = new Map(PERSO.map((x) => [x.id, x]))
+  return PERSO
+}
+export const recettesPerso = () => PERSO
+export const toutesLesRecettes = () => [...RECETTES, ...PERSO]
+export const recetteParId = (id) => PAR_ID.get(idRecetteActuel(id)) ?? PERSO_PAR_ID.get(id) ?? null
+export const recettesPour = (profilId) => toutesLesRecettes().filter((x) => x.pour === 'tous' || x.pour === profilId)
+// Calcul d'une recette en cours de création (aperçu des apports et de la note).
+export const apercuRecette = (b) => enrichir(r(b.id ?? 'brouillon', b.nom ?? '', b.pour ?? 'tous', b.moment ?? 'repas',
+  b.minutes ?? 15, Math.max(1, b.portions ?? 1), b.ingredients ?? [], b.etapes ?? []))
 
 export const estPetitBudget = (rec) => rec.prix <= PRIX_PETIT_BUDGET
 

@@ -4,12 +4,21 @@ import { alimentParId, formatQte, formatPrix, normaliserTexte } from '../../lib/
 import { ajouterRecette, basculerFavori } from '../../lib/courses'
 import { synchroBientot } from '../../lib/sync'
 import { jouer } from '../../lib/sons'
-import { Puce, Recherche, IcoDroite, IcoEtoile, IcoHorloge, IcoPanier, IcoMenu } from '../../components/ui'
+import { Puce, Recherche, Feuille, BoutonSecondaire, IcoDroite, IcoEtoile, IcoHorloge, IcoPanier, IcoMenu, IcoPlus } from '../../components/ui'
+import { supprimer } from '../../lib/db'
+import { noterRecette } from '../../lib/notation'
+import { PROFILS_NUTRITION } from '../../lib/nutrition'
+import EditeurRecette from './EditeurRecette'
+import { PanneauNote, styleNote } from './PanneauNote'
 
 const MOMENT_NOM = Object.fromEntries(MOMENTS.map((m) => [m.id, m.nom]))
 
-export default function VueRecettes({ profil, favoris, notifier, recetteOuverte, alimentFiltre, aller }) {
-  const base = useMemo(() => recettesPour(profil.id), [profil])
+export default function VueRecettes({ profil, favoris, notifier, recetteOuverte, alimentFiltre, aller, perso = [], moi = null }) {
+  const base = useMemo(() => recettesPour(profil.id), [profil, perso]) // eslint-disable-line react-hooks/exhaustive-deps
+  const [editeur, setEditeur] = useState(null) // { recette } : création (null) ou modification
+  const [aSupprimer, setASupprimer] = useState(null)
+  const [nosRecettes, setNosRecettes] = useState(false)
+  const peutModifier = (rec) => rec.perso && (!rec.auteurId || rec.auteurId === moi)
   const [texte, setTexte] = useState('')
   const [moment, setMoment] = useState(null)
   const [aliments, setAliments] = useState(() => (alimentFiltre && alimentParId(alimentFiltre) ? [alimentFiltre] : []))
@@ -23,13 +32,14 @@ export default function VueRecettes({ profil, favoris, notifier, recetteOuverte,
     if (recetteOuverte) document.getElementById(`recette-${recetteOuverte}`)?.scrollIntoView({ block: 'start' })
   }, [recetteOuverte])
 
-  const liste = filtrerRecettes(base, { moment, aliments, favoris: seulementFavoris ? favoris : null, petitBudget, texte, tri }, normaliserTexte)
+  const liste = filtrerRecettes(nosRecettes ? base.filter((x) => x.perso) : base, { moment, aliments, favoris: seulementFavoris ? favoris : null, petitBudget, texte, tri }, normaliserTexte)
   const puces = useMemo(() => alimentsDesRecettes(base).slice(0, 24).map((x) => x.al), [base])
   const pucesTriees = [...aliments.map(alimentParId), ...puces.filter((al) => !aliments.includes(al.id))]
-  const nbFiltres = (moment ? 1 : 0) + aliments.length + (seulementFavoris ? 1 : 0) + (petitBudget ? 1 : 0) + (texte ? 1 : 0)
+  const nbFiltres = (moment ? 1 : 0) + aliments.length + (seulementFavoris ? 1 : 0) + (petitBudget ? 1 : 0) + (texte ? 1 : 0) + (nosRecettes ? 1 : 0)
+  const nbPerso = base.filter((x) => x.perso).length
   const nbFavoris = base.filter((x) => favoris.has(x.id)).length
 
-  const effacer = () => { setTexte(''); setMoment(null); setAliments([]); setSeulementFavoris(false); setPetitBudget(false) }
+  const effacer = () => { setTexte(''); setMoment(null); setAliments([]); setSeulementFavoris(false); setPetitBudget(false); setNosRecettes(false) }
   const basculerAliment = (id) => setAliments((a) => (a.includes(id) ? a.filter((x) => x !== id) : [...a, id]))
 
   const versCourses = async (rec) => {
@@ -56,6 +66,10 @@ export default function VueRecettes({ profil, favoris, notifier, recetteOuverte,
           </span>
         </button>
       )}
+      <button type="button" onClick={() => setEditeur({ recette: null })}
+        className="w-full mb-3 h-12 rounded-2xl bg-carte flex items-center justify-center gap-2 font-semibold">
+        <IcoPlus taille={18} className="text-accent" />Créer une recette
+      </button>
       <Recherche valeur={texte} onChange={setTexte} placeholder="Chercher une recette ou un ingrédient" />
 
       <div className="flex gap-2 overflow-x-auto -mx-5 px-5 pt-3 no-scrollbar">
@@ -63,6 +77,7 @@ export default function VueRecettes({ profil, favoris, notifier, recetteOuverte,
         {MOMENTS.map((m) => <Puce key={m.id} actif={moment === m.id} onClick={() => setMoment(moment === m.id ? null : m.id)}>{m.nom}</Puce>)}
         <Puce actif={seulementFavoris} onClick={() => setSeulementFavoris(!seulementFavoris)}>★ Favoris{nbFavoris ? ` (${nbFavoris})` : ''}</Puce>
         <Puce actif={petitBudget} onClick={() => setPetitBudget(!petitBudget)}>Petit budget</Puce>
+        {nbPerso > 0 && <Puce actif={nosRecettes} onClick={() => setNosRecettes(!nosRecettes)}>Nos recettes ({nbPerso})</Puce>}
       </div>
 
       <p className="text-[13px] text-doux mt-4 mb-2">Filtrer par aliment</p>
@@ -91,26 +106,43 @@ export default function VueRecettes({ profil, favoris, notifier, recetteOuverte,
       )}
       <div className="flex flex-col gap-2 mb-4">
         {liste.map((rec) => (
-          <CarteRecette key={rec.id} rec={rec} ouvert={ouvert === rec.id} favori={favoris.has(rec.id)}
-            onOuvrir={() => setOuvert(ouvert === rec.id ? null : rec.id)} onFavori={() => favori(rec.id)} onCourses={() => versCourses(rec)} />
+          <CarteRecette key={rec.id} rec={rec} profilId={profil.id} ouvert={ouvert === rec.id} favori={favoris.has(rec.id)}
+            onOuvrir={() => setOuvert(ouvert === rec.id ? null : rec.id)} onFavori={() => favori(rec.id)} onCourses={() => versCourses(rec)}
+            onModifier={peutModifier(rec) ? () => setEditeur({ recette: rec }) : null}
+            onSupprimer={peutModifier(rec) ? () => setASupprimer(rec) : null} />
         ))}
       </div>
-      <p className="text-xs text-doux mb-2">Calories, protéines et prix par portion, calculés à partir des ingrédients. « Petit budget » = {PRIX_PETIT_BUDGET} € ou moins par portion (prix indicatifs).</p>
+      <p className="text-xs text-doux mb-2">Calories, protéines et prix par portion, calculés à partir des ingrédients. « Petit budget » = {PRIX_PETIT_BUDGET} € ou moins par portion (prix indicatifs). La note sur 10 dit si la recette convient à l’objectif de {profil.nom}.</p>
+
+      {editeur && <EditeurRecette profil={profil} recette={editeur.recette} notifier={notifier} onFermer={() => setEditeur(null)} />}
+      <Feuille ouverte={Boolean(aSupprimer)} onFermer={() => setASupprimer(null)} titre="Supprimer la recette ?">
+        <p className="text-sm text-clair mb-5">« {aSupprimer?.nom} » sera retirée pour Kader et pour Morgane.</p>
+        <div className="flex gap-2">
+          <BoutonSecondaire className="flex-1" onClick={() => setASupprimer(null)}>Annuler</BoutonSecondaire>
+          <button type="button" className="flex-1 h-11 rounded-xl bg-[#E5484D] text-white text-sm font-semibold"
+            onClick={async () => { await supprimer('recettesPerso', aSupprimer.id); synchroBientot(); setASupprimer(null); notifier('Recette supprimée') }}>
+            Supprimer
+          </button>
+        </div>
+      </Feuille>
     </>
   )
 }
 
-function CarteRecette({ rec, ouvert, favori, onOuvrir, onFavori, onCourses }) {
+function CarteRecette({ rec, profilId, ouvert, favori, onOuvrir, onFavori, onCourses, onModifier, onSupprimer }) {
+  const note = noterRecette(rec, profilId)
   return (
     <div id={`recette-${rec.id}`} className={`bg-carte rounded-2xl scroll-mt-4 ${ouvert ? 'ring-2 ring-accent' : ''}`}>
       <div className="flex items-start">
         <button type="button" onClick={onOuvrir} aria-expanded={ouvert} className="flex-1 min-w-0 flex items-center gap-2 p-4 pr-1 text-left">
           <span className="flex-1 min-w-0">
             <span className="block font-semibold leading-snug">{rec.nom}</span>
+            {rec.perso && <span className="block text-[12px] text-accent-clair mt-0.5">Recette de {rec.auteur ?? 'la maison'}</span>}
             <span className="flex items-center gap-1 text-[13px] text-doux mt-1">
               <IcoHorloge taille={14} /> {rec.tempsTxt ?? `${rec.minutes} min`} · {MOMENT_NOM[rec.moment]}
             </span>
             <span className="flex flex-wrap items-center gap-1.5 mt-2">
+              <span className={`h-6 px-2 rounded-lg text-[12px] font-bold leading-6 ${styleNote(note.note)}`} aria-label={`Note ${note.noteTexte}`}>{note.noteTexte}</span>
               <Etiquette>≈ {rec.kcal.toLocaleString('fr-FR')} kcal</Etiquette>
               <Etiquette fort>{rec.prot} g prot.</Etiquette>
               <Etiquette>≈ {formatPrix(rec.prix)}</Etiquette>
@@ -127,6 +159,10 @@ function CarteRecette({ rec, ouvert, favori, onOuvrir, onFavori, onCourses }) {
       {ouvert && (
         <div className="px-4 pb-4 flex flex-col gap-4 text-sm">
           {rec.portions > 1 && <p className="text-[13px] text-accent-clair">Pour {rec.portions} portions : les chiffres ci-dessus sont pour une portion.</p>}
+          <PanneauNote rec={rec} profilId={profilId} />
+          {Object.values(PROFILS_NUTRITION).filter((p) => p.id !== profilId).map((p) => (
+            <p key={p.id} className="text-[13px] text-doux -mt-2">Pour {p.nom} : <b className="text-texte">{noterRecette(rec, p.id).noteTexte}</b></p>
+          ))}
           <div>
             <span className="block text-[13px] text-doux mb-1.5">Ingrédients</span>
             <ul className="flex flex-col">
@@ -140,6 +176,7 @@ function CarteRecette({ rec, ouvert, favori, onOuvrir, onFavori, onCourses }) {
           <div>
             <span className="block text-[13px] text-doux mb-1.5">Préparation</span>
             <ol className="flex flex-col gap-2">
+              {rec.etapes.length === 0 && <li className="text-doux">Pas d’étapes écrites.</li>}
               {rec.etapes.map((x, i) => (
                 <li key={i} className="flex gap-2.5 leading-relaxed">
                   <span className="w-5 h-5 mt-0.5 shrink-0 rounded-full bg-carte2 text-accent text-[11px] font-semibold flex items-center justify-center">{i + 1}</span>
@@ -151,6 +188,12 @@ function CarteRecette({ rec, ouvert, favori, onOuvrir, onFavori, onCourses }) {
           <button type="button" onClick={onCourses} className="h-12 rounded-xl bg-carte2 font-semibold flex items-center justify-center gap-2">
             <IcoPanier taille={20} /> Ajouter à ma liste de courses
           </button>
+          {onModifier && (
+            <div className="flex gap-2">
+              <BoutonSecondaire className="flex-1" onClick={onModifier}>Modifier</BoutonSecondaire>
+              <BoutonSecondaire className="flex-1 text-[#FF8A80]" onClick={onSupprimer}>Supprimer</BoutonSecondaire>
+            </div>
+          )}
         </div>
       )}
     </div>

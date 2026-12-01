@@ -84,3 +84,29 @@ describe('synchro', () => {
     expect(distant.programmes.get('prog-bonus-abdos').deleted).toBe(true)
   })
 })
+
+describe('recettes partagées', () => {
+  it('reçoit la recette de l’autre compte avec son auteur, et ne la renvoie jamais en son nom', async () => {
+    await nouveauTelephone()
+    distant.recettes_perso = new Map()
+    // Recette créée par Morgane (autre compte) dans le cloud.
+    distant.recettes_perso.set('r-morgane', {
+      id: 'r-morgane', user_id: 'u2', nom: 'Bowl de Morgane', moment: 'repas', pour: 'tous', minutes: 10, portions: 1,
+      ingredients: [['poulet', 150], ['riz', 80]], etapes: [], auteur: 'Morgane', updated_at: 5, deleted: false, synced_at: '2999-01-01T00:00:00.000Z',
+    })
+    await synchroniser()
+    const recue = await db.recettesPerso.get('r-morgane')
+    expect(recue).toMatchObject({ nom: 'Bowl de Morgane', auteurId: 'u2', auteur: 'Morgane', dirty: 0 })
+    // Même si la ligne était marquée « à envoyer », elle n'est pas renvoyée comme la nôtre.
+    await db.recettesPerso.update('r-morgane', { dirty: 1, nom: 'Copie' })
+    await synchroniser()
+    expect(distant.recettes_perso.get('r-morgane').nom).toBe('Bowl de Morgane')
+    expect((await db.recettesPerso.get('r-morgane')).dirty).toBe(0)
+    // Notre propre recette part bien, sans le champ local « auteurId ».
+    await enregistrer('recettesPerso', { id: 'r-kader', nom: 'Riz au thon', moment: 'repas', pour: 'tous', minutes: 10, portions: 1, ingredients: [['thon', 1], ['riz', 100]], etapes: ['Mélanger.'], auteur: 'Kader' })
+    await synchroniser()
+    const envoyee = distant.recettes_perso.get('r-kader')
+    expect(envoyee).toMatchObject({ nom: 'Riz au thon', auteur: 'Kader' })
+    expect(envoyee).not.toHaveProperty('auteur_id')
+  })
+})

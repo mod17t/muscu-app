@@ -22,11 +22,11 @@ beforeEach(async () => {
 afterEach(() => vi.restoreAllMocks())
 
 describe('schéma', () => {
-  it('10 tables synchronisées + meta, version 4 (menus)', async () => {
+  it('11 tables synchronisées + meta, version 5 (recettes partagées)', async () => {
     await db.open()
-    expect(db.verno).toBe(4)
-    expect(Object.keys(TABLES_SYNC).sort()).toEqual(['courses', 'exercices', 'favoris', 'lignes', 'menus', 'pesees', 'presences', 'programmes', 'seances', 'series'])
-    expect(db.tables.map((t) => t.name).sort()).toEqual(['courses', 'exercices', 'favoris', 'lignes', 'menus', 'meta', 'pesees', 'presences', 'programmes', 'seances', 'series'])
+    expect(db.verno).toBe(5)
+    expect(Object.keys(TABLES_SYNC).sort()).toEqual(['courses', 'exercices', 'favoris', 'lignes', 'menus', 'pesees', 'presences', 'programmes', 'recettesPerso', 'seances', 'series'])
+    expect(db.tables.map((t) => t.name).sort()).toEqual(['courses', 'exercices', 'favoris', 'lignes', 'menus', 'meta', 'pesees', 'presences', 'programmes', 'recettesPerso', 'seances', 'series'])
     expect(TABLES_SYNC.menus).toEqual({ distant: 'menus', cle: 'id' })
     expect(TABLES_SYNC.favoris).toEqual({ distant: 'recettes_favorites', cle: 'id' })
     expect(TABLES_SYNC.presences).toEqual({ distant: 'jours_presence', cle: 'date' })

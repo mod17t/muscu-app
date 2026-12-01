@@ -146,13 +146,24 @@ const atteint = (profilId, t) => {
 // 2. Toute la semaine : recherche locale (jusqu'à 400 essais) qui échange des
 //    repas tant que la liste de courses dépasse le budget ou manque de variété.
 // ---------------------------------------------------------------------------
-function pools(profilId) {
+// seulement : identifiants de recettes autorisées (ex. les favoris). Si un moment n'a
+// aucune recette autorisée, on prend toutes celles du profil pour ce moment.
+export function momentsSansFavori(profilId, seulement) {
+  const tous = recettesPour(profilId)
+  return ['matin', 'repas', 'collation'].filter((m) => !tous.some((r) => r.moment === m && seulement.has(r.id)))
+}
+
+function pools(profilId, seulement = null) {
   const parMoment = {}
   for (const c of CRENEAUX) {
-    const liste = recettesPour(profilId).filter((r) => r.moment === c.moment)
-    const min = Math.min(...liste.map((r) => r.prix / r.kcal))
+    const tous = recettesPour(profilId).filter((r) => r.moment === c.moment)
+    const choisies = seulement ? tous.filter((r) => seulement.has(r.id)) : []
+    const liste = choisies.length ? choisies : tous
+    // Prix par calorie (une recette perso presque sans calories ne casse pas le calcul).
+    const ratio = (r) => (r.prix + 0.01) / Math.max(r.kcal, 50)
+    const min = Math.min(...liste.map(ratio))
     // Poids de tirage : 1 pour la moins chère par calorie, plus faible pour les chères.
-    parMoment[c.id] = liste.map((r) => ({ r, poids: Math.exp(-2.2 * ((r.prix / r.kcal) / min - 1)) }))
+    parMoment[c.id] = liste.map((r) => ({ r, poids: Math.max(1e-6, Math.exp(-2.2 * (ratio(r) / min - 1))) }))
   }
   return parMoment
 }
@@ -201,10 +212,10 @@ function finie(profilId, jours, budget) {
     && !recettesDuJour(j).some((id) => d > 0 && recettesDuJour(jours[d - 1]).includes(id)))
 }
 
-export function genererMenu({ profilId, nbJours = 7, graine = nouvelleGraine(), precedent = null, debut, budget = budgetPour(nbJours) }) {
+export function genererMenu({ profilId, nbJours = 7, graine = nouvelleGraine(), precedent = null, debut, budget = budgetPour(nbJours), seulement = null }) {
   const alea = hasard(graine)
   const avant = new Set((precedent?.jours ?? []).flatMap(recettesDuJour))
-  const P = pools(profilId)
+  const P = pools(profilId, seulement)
   const jours = []
 
   // 1. Jour par jour.
@@ -258,9 +269,9 @@ export function genererMenu({ profilId, nbJours = 7, graine = nouvelleGraine(), 
 
 // Une autre recette pour un seul créneau (bouton « Changer ») : la moins chère de
 // 12 tirages qui garde le menu dans le budget, puis le jour est réajusté.
-export function changerRecette(menu, d, creneauId, graine = nouvelleGraine()) {
+export function changerRecette(menu, d, creneauId, graine = nouvelleGraine(), seulement = null) {
   const alea = hasard(graine)
-  const P = pools(menu.id)
+  const P = pools(menu.id, seulement)
   const budget = budgetPour(menu.jours.length)
   const actuel = menu.jours[d][creneauId]
   const interdits = new Set([actuel, ...recettesDuJour(menu.jours[d - 1]), ...recettesDuJour(menu.jours[d + 1])])
