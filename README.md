@@ -4,8 +4,10 @@ Une appli web installable sur l'iPhone, sans passer par l'App Store, pour suivre
 
 - **Hors ligne d'abord** : tout est enregistré sur le téléphone (IndexedDB), même sans réseau à la salle.
 - **Cloud** : synchro automatique avec Supabase dès qu'il y a du réseau. Tu retrouves tout sur un autre téléphone.
-- **Plannings au choix** : V-Taper 4 jours, Upper Lower Full, Morgane — et tes propres entraînements.
-- **Nutrition** : profils Kader et Morgane (repères, journée type, aliments, recettes).
+- **7 plannings au choix** : V-Taper 4 jours, Upper Lower Full, Morgane, Morgane Gym Kley (haltères seulement), Push Pull Legs, Express 45 min, Sans matériel — et tes propres entraînements.
+- **Séance** : fiche technique de chaque exercice (points clés, erreur à éviter, vidéo de démonstration), réglages au pouce, repos plein écran, bilan de fin.
+- **Nutrition** : profils Kader et Morgane (repères, journée type), 105 aliments (apports et prix par portion), 42 recettes (filtres par aliment, tri par prix, petit budget, favoris).
+- **Liste de courses** : basiques de la semaine en un geste, ingrédients d'une recette, saisie rapide (« 1 kg poulet »), rangée par rayon, total estimé, partage.
 - **Notification de fin de repos**, même écran verrouillé (iOS 16.4+).
 - **Suggestion de charge** : quand tu atteins le haut de la fourchette sur toutes les séries, l'appli propose +2,5 kg la fois suivante.
 - **Suivi du poids de corps** avec tendance mensuelle (objectif +0,5 à +1 kg / mois) et rappel de pesée chaque semaine.
@@ -56,7 +58,7 @@ npm run dev
 
 - **Site** : https://muscu-app-silk.vercel.app (Vercel, redéployé à chaque push sur `main`).
 - **Supabase** : projet `ccmgwtggbjvajzzbvtwn` (Paris). URL et clé publique dans `src/config.js`.
-- Migrations appliquées dans l'ordre : `20261130000000_schema.sql`, `20261130000100_cron.sql`, `20261201000000_planning.sql`.
+- Migrations appliquées dans l'ordre : `20261130000000_schema.sql`, `20261130000100_cron.sql`, `20261201000000_planning.sql`, `20261201000100_courses.sql`.
 - Edge function `send-push` déployée avec `verify_jwt = false` (elle vérifie elle-même la signature du cron).
 - Aucun secret à saisir : le secret du cron et les clés VAPID sont générés côté serveur.
 - Auth : email + mot de passe (10 caractères minimum, lettres et chiffres), email de confirmation, liens magiques désactivés.

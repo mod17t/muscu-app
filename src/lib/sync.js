@@ -31,7 +31,7 @@ function versLocal(o) {
     if (SERVEUR_SEUL.includes(k)) continue
     const c = versCamel(k)
     // Postgres "numeric" peut arriver en texte : on le remet en nombre.
-    r[c] = k === 'deleted' ? (v ? 1 : 0) : c.endsWith('Kg') && typeof v === 'string' ? Number(v) : v
+    r[c] = k === 'deleted' ? (v ? 1 : 0) : (c.endsWith('Kg') || c === 'qte') && typeof v === 'string' ? Number(v) : v
   }
   return r
 }

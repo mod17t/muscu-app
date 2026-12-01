@@ -22,11 +22,12 @@ beforeEach(async () => {
 afterEach(() => vi.restoreAllMocks())
 
 describe('schéma', () => {
-  it('7 tables synchronisées + meta, version 2 (pesees)', async () => {
+  it('9 tables synchronisées + meta, version 3 (courses, favoris)', async () => {
     await db.open()
-    expect(db.verno).toBe(2)
-    expect(Object.keys(TABLES_SYNC).sort()).toEqual(['exercices', 'lignes', 'pesees', 'presences', 'programmes', 'seances', 'series'])
-    expect(db.tables.map((t) => t.name).sort()).toEqual(['exercices', 'lignes', 'meta', 'pesees', 'presences', 'programmes', 'seances', 'series'])
+    expect(db.verno).toBe(3)
+    expect(Object.keys(TABLES_SYNC).sort()).toEqual(['courses', 'exercices', 'favoris', 'lignes', 'pesees', 'presences', 'programmes', 'seances', 'series'])
+    expect(db.tables.map((t) => t.name).sort()).toEqual(['courses', 'exercices', 'favoris', 'lignes', 'meta', 'pesees', 'presences', 'programmes', 'seances', 'series'])
+    expect(TABLES_SYNC.favoris).toEqual({ distant: 'recettes_favorites', cle: 'id' })
     expect(TABLES_SYNC.presences).toEqual({ distant: 'jours_presence', cle: 'date' })
     expect(TABLES_SYNC.lignes).toEqual({ distant: 'lignes_programme', cle: 'id' })
     expect(TABLES_SYNC.pesees.cle).toBe('date')
@@ -102,7 +103,7 @@ describe('meta, dates, identifiants', () => {
 })
 
 describe('effacerDonneesLocales (déconnexion)', () => {
-  it('vide les 7 tables, la meta et les clés locales de l\'appli', async () => {
+  it('vide les 9 tables, la meta et les clés locales de l\'appli', async () => {
     for (const t of Object.keys(TABLES_SYNC)) {
       const cle = TABLES_SYNC[t].cle
       await db.table(t).put({ [cle]: cle === 'date' ? '2026-11-30' : 'x', updatedAt: 1, dirty: 1, deleted: 0 })

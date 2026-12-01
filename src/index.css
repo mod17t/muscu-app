@@ -33,3 +33,6 @@ input, textarea { -webkit-user-select: text; user-select: text; }
 
 button { cursor: pointer; }
 button:active, a:active { transform: scale(0.97); }
+
+.no-scrollbar { scrollbar-width: none; }
+.no-scrollbar::-webkit-scrollbar { display: none; }

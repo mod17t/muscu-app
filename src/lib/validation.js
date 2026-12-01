@@ -1,3 +1,5 @@
+import { RAYON_IDS } from './rayons'
+
 // Validation stricte des données importées depuis un fichier, reçues du cloud ou
 // envoyées au cloud. Tout ce qui n'est pas attendu est rejeté ou ignoré : un fichier
 // piégé ne peut pas glisser de champ inconnu ni de valeur énorme dans la base.
@@ -62,6 +64,10 @@ const horodatage = entier(0, 8.64e15, true)
 // Identifiant de planning (v4, ulf, morgane…) ou null = programme perso, comme la contrainte SQL.
 const planning = (v) => (v == null || v === '' ? null : typeof v === 'string' && /^[a-z0-9-]{1,40}$/.test(v) ? v : undefined)
 
+// Identifiant lisible (recette, article de courses) : minuscules, chiffres et tirets.
+const slug = (v) => (typeof v === 'string' && /^[a-z0-9-]{1,64}$/.test(v) ? v : undefined)
+const booleen = (v) => (v === true || v === 1 ? true : v === false || v === 0 || v == null ? false : undefined)
+
 const COMMUN = { updatedAt: horodatage, deleted: (v) => (v === 1 || v === true ? 1 : 0) }
 
 export const SCHEMAS = {
@@ -85,6 +91,17 @@ export const SCHEMAS = {
   },
   presences: { date: dateIso, statut: parmi(['PRESENT', 'ABSENT', 'REPOS', 'MALADE']), source: parmi(['AUTO', 'MANUEL']), ...COMMUN },
   pesees: { date: dateIso, poidsKg: nombre(20, 400, true, 2), ...COMMUN },
+  courses: {
+    id: slug, nom: texte(80, true), rayon: parmi(RAYON_IDS), qte: nombre(0, 100000, false, 2),
+    unite: parmi(['g', 'ml', 'pc'], false), coche: booleen, ...COMMUN,
+  },
+  favoris: { id: slug, ...COMMUN },
+}
+
+// Règles entre plusieurs champs (les mêmes que les contraintes SQL).
+const COHERENCE = {
+  // Une quantité a toujours une unité, et inversement.
+  courses: (o) => (o.qte == null) === (o.unite == null),
 }
 
 // Uniquement les vraies tables (pas "__proto__", "constructor"… hérités d'Object).
@@ -100,7 +117,7 @@ export function valider(table, objet) {
     if (v === undefined) return null
     r[cle] = v
   }
-  return r
+  return !Object.hasOwn(COHERENCE, table) || COHERENCE[table](r) ? r : null
 }
 
 // Avant d'enregistrer une saisie : ramène textes et nombres dans les limites de la base
@@ -122,6 +139,7 @@ const DEFAUTS = {
   programmes: { categorie: 'perso', ordre: 0 },
   lignes: { ordre: 0, seriesCibles: 3, reposSecondes: 90 },
   presences: { source: 'MANUEL' },
+  courses: { rayon: 'autre', coche: false },
 }
 
 // Ligne prête à partir au cloud (champs connus, bornes respectées), ou null si le serveur la refuserait.

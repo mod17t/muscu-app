@@ -277,3 +277,14 @@ describe('demarrerSeance / terminerSeance', () => {
     expect(await db.seances.count()).toBe(0)
   })
 })
+
+describe('durée visée', () => {
+  it('lit les secondes et les minutes', async () => {
+    const { dureeCible } = await import('./seanceActive')
+    expect(dureeCible('30-45 s')).toBe(30)
+    expect(dureeCible('8 min')).toBe(480)
+    expect(dureeCible('20 s / côté')).toBe(20)
+    expect(dureeCible('max')).toBe(30)
+    expect(dureeCible(null, 45)).toBe(45)
+  })
+})

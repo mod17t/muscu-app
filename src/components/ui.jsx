@@ -20,6 +20,14 @@ export const IcoHaut = (p) => <Svg epaisseur={2.2} {...p}><path d="M6 15l6-6 6 6
 export const IcoBas = (p) => <Svg epaisseur={2.2} {...p}><path d="M6 9l6 6 6-6" /></Svg>
 export const IcoCorbeille = (p) => <Svg {...p}><path d="M4 7h16M10 11v6M14 11v6M5 7l1 13h12l1-13M9 7V4h6v3" /></Svg>
 export const IcoListe = (p) => <Svg {...p}><path d="M8 6h13M8 12h13M8 18h13M3 6h.01M3 12h.01M3 18h.01" /></Svg>
+export const IcoEtoile = ({ plein, ...p }) => <Svg {...p} fill={plein ? 'currentColor' : 'none'}><path d="M12 3.5l2.6 5.3 5.9.9-4.3 4.1 1 5.8L12 16.9l-5.2 2.7 1-5.8-4.3-4.1 5.9-.9z" /></Svg>
+export const IcoPanier = (p) => <Svg {...p}><path d="M3 4h2l2.4 10.2a1 1 0 0 0 1 .8h8.8a1 1 0 0 0 1-.8L20 7H6.2" /><circle cx="9.5" cy="19" r="1.3" /><circle cx="17" cy="19" r="1.3" /></Svg>
+export const IcoPartage = (p) => <Svg {...p}><path d="M12 3v12M7.5 7.5L12 3l4.5 4.5M5 12v7a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-7" /></Svg>
+export const IcoLoupe = (p) => <Svg {...p}><circle cx="11" cy="11" r="6.5" /><path d="M20 20l-4.2-4.2" /></Svg>
+export const IcoCroix = (p) => <Svg epaisseur={2.2} {...p}><path d="M6 6l12 12M18 6L6 18" /></Svg>
+export const IcoHorloge = (p) => <Svg {...p}><circle cx="12" cy="12" r="8.5" /><path d="M12 7.5V12l3 2" /></Svg>
+export const IcoVideo = (p) => <Svg {...p}><rect x="3" y="5.5" width="18" height="13" rx="3" /><path d="M10.5 9.5v5l4.2-2.5z" fill="currentColor" /></Svg>
+export const IcoInfo = (p) => <Svg {...p}><circle cx="12" cy="12" r="8.5" /><path d="M12 11v5M12 8h.01" /></Svg>
 export const IcoNuage = (p) => <Svg {...p}><path d="M7 18a5 5 0 0 1-.6-10A6 6 0 0 1 18 9a4.5 4.5 0 0 1-.5 9z" /></Svg>
 
 // --- Barre d'onglets du bas ---
@@ -131,5 +139,48 @@ export function Puce({ actif, children, ...p }) {
     <button type="button" className={`shrink-0 h-10 px-3.5 rounded-full text-sm font-semibold whitespace-nowrap ${actif ? 'bg-accent text-[#141414]' : 'border border-bord text-clair'}`} {...p}>
       {children}
     </button>
+  )
+}
+
+// Onglets en pilule (segmented control).
+export function Segments({ options, valeur, onChange, className = '' }) {
+  return (
+    <div role="tablist" className={`flex gap-1 p-1 rounded-2xl bg-carte ${className}`}>
+      {options.map((o) => (
+        <button key={o.id} type="button" role="tab" aria-selected={o.id === valeur} onClick={() => onChange(o.id)}
+          className={`flex-1 h-10 rounded-xl text-[13px] font-semibold flex items-center justify-center gap-1.5 transition-colors ${o.id === valeur ? 'bg-carte2 text-texte shadow' : 'text-doux'}`}>
+          {o.label}
+          {o.badge ? <span className="min-w-5 h-5 px-1.5 rounded-full bg-accent text-[#141414] text-[11px] leading-5">{o.badge}</span> : null}
+        </button>
+      ))}
+    </div>
+  )
+}
+
+// Champ de recherche avec loupe et bouton pour effacer.
+export function Recherche({ valeur, onChange, placeholder, onEntree, ...p }) {
+  return (
+    <div className="flex items-center gap-2 h-12 px-3.5 rounded-2xl bg-carte border border-transparent focus-within:border-bord">
+      <IcoLoupe taille={18} className="text-doux shrink-0" />
+      <input type="search" enterKeyHint={onEntree ? 'done' : 'search'} value={valeur} placeholder={placeholder}
+        onChange={(e) => onChange(e.target.value)}
+        onKeyDown={(e) => { if (e.key === 'Enter' && onEntree) { e.preventDefault(); onEntree() } }}
+        className="flex-1 min-w-0 bg-transparent outline-none text-[15px] placeholder:text-doux" {...p} />
+      {valeur && (
+        <button type="button" aria-label="Effacer" onClick={() => onChange('')} className="w-7 h-7 rounded-full bg-carte2 flex items-center justify-center text-doux">
+          <IcoCroix taille={14} />
+        </button>
+      )}
+    </div>
+  )
+}
+
+// Petit message temporaire au-dessus de la barre d'onglets.
+export function Toast({ message }) {
+  if (!message) return null
+  return (
+    <div role="status" className="fixed left-4 right-4 bottom-28 z-30 rounded-2xl bg-[#2C3036] border border-bord px-4 py-3 text-sm shadow-xl">
+      {message}
+    </div>
   )
 }

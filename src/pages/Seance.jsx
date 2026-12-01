@@ -6,7 +6,8 @@ import { lireSeanceActive, ecrireSeanceActive, terminerSeance, valeursProposees,
 import { useMinuteur, debloquerSon, formatDuree } from '../lib/minuteur'
 import { synchroBientot } from '../lib/sync'
 import { resumeSerie } from '../lib/stats'
-import { Compteur, Feuille, BoutonPrincipal, BoutonSecondaire, IcoCheck, IcoGauche, IcoDroite, IcoListe, IcoPlus } from '../components/ui'
+import { Feuille, BoutonPrincipal, BoutonSecondaire, IcoCheck, IcoGauche, IcoDroite, IcoListe, IcoPlus, IcoCroix, IcoVideo } from '../components/ui'
+import { techniqueDe, lienVideo } from '../lib/techniques'
 
 // Garde l'écran allumé pendant la séance (si le téléphone le permet).
 function useEcranAllume() {
@@ -124,72 +125,114 @@ export default function Seance() {
     setFeuille(null)
   }
 
-  if (minuteur.actif) return <EcranRepos minuteur={minuteur} />
+  const technique = exo ? techniqueDe(exo.id) : null
+  const volume = donnees.series.reduce((t, s) => t + (s.poidsKg ?? 0) * (s.reps ?? 0), 0)
+
+  if (minuteur.actif) {
+    return (
+      <>
+        <EcranRepos minuteur={minuteur} exo={exo} technique={technique} onTechnique={() => setFeuille('technique')} />
+        {feuille === 'technique' && exo && <FicheTechnique exo={exo} technique={technique} onFermer={() => setFeuille(null)} />}
+      </>
+    )
+  }
 
   return (
-    <div className="min-h-dvh pt-safe pb-safe px-5 flex flex-col gap-4">
-      <div className="flex items-center justify-between pt-2">
-        <button type="button" onClick={() => nav('/')} className="text-[15px] text-doux py-2.5">Quitter</button>
-        <span className="font-titre text-lg font-medium tabular-nums">{formatDuree(chrono)}</span>
-        <button type="button" onClick={() => setFeuille('fin')} className="text-[15px] font-semibold text-accent py-2.5">Terminer</button>
-      </div>
-
-      <div className="flex flex-col gap-2">
-        <span className="text-[13px] text-doux">
-          {plan.length ? `Exercice ${index + 1} / ${plan.length}` : 'Séance libre'} · {donnees.seance.nomProgramme}
-        </span>
-        <div className="h-1.5 bg-carte2 rounded-full">
-          <div className="h-1.5 bg-accent rounded-full transition-all" style={{ width: `${plan.length ? (nbExosFinis / plan.length) * 100 : 0}%` }} />
+    <div className="min-h-dvh pt-safe px-5 flex flex-col gap-4 pb-44">
+      <header className="flex items-center justify-between gap-3 pt-2">
+        <button type="button" aria-label="Quitter" onClick={() => nav('/')} className="w-11 h-11 rounded-full bg-carte flex items-center justify-center text-clair">
+          <IcoCroix taille={18} />
+        </button>
+        <div className="flex-1 min-w-0 text-center">
+          <p className="text-[12px] text-doux truncate">{donnees.seance.nomProgramme}</p>
+          <p className="font-titre text-lg font-semibold tabular-nums leading-tight">{formatDuree(chrono)}</p>
         </div>
-      </div>
+        <button type="button" onClick={() => setFeuille('fin')} className="h-11 px-4 rounded-full bg-carte text-[15px] font-semibold text-accent">Terminer</button>
+      </header>
+
+      {plan.length > 0 && (
+        <div className="flex gap-1" aria-label={`${nbExosFinis} exercices terminés sur ${plan.length}`}>
+          {plan.map((l, i) => {
+            const part = Math.min(1, faitsParExo(l.exerciceId) / l.seriesCibles)
+            return (
+              <div key={i} className="flex-1 h-1.5 rounded-full bg-carte2 overflow-hidden">
+                <div className={`h-full rounded-full transition-all ${part >= 1 ? 'bg-ok' : 'bg-accent'}`} style={{ width: `${part * 100}%` }} />
+              </div>
+            )
+          })}
+        </div>
+      )}
 
       {!ligne ? (
-        <div className="flex-1 flex flex-col items-center justify-center gap-4 text-center">
+        <div className="flex-1 flex flex-col items-center justify-center gap-4 text-center py-16">
           <p className="text-clair">Ajoute un exercice pour commencer.</p>
           <BoutonSecondaire onClick={() => setFeuille('ajout')}>Ajouter un exercice</BoutonSecondaire>
         </div>
       ) : (
         <>
-          <div className="flex items-start gap-2">
-            <button type="button" aria-label="Exercice précédent" disabled={index === 0} onClick={() => maj({ index: index - 1 })}
-              className="w-11 h-11 shrink-0 rounded-xl bg-carte flex items-center justify-center disabled:opacity-30"><IcoGauche taille={20} /></button>
-            <div className="flex-1 min-w-0 text-center">
-              <h1 className="font-titre text-2xl font-bold leading-tight">{exo?.nom ?? '…'}</h1>
-              <p className="text-sm text-doux mt-1">Objectif {ligne.seriesCibles} × {ligne.repsCibles} · repos {formatDuree(ligne.reposSecondes)}</p>
-              {dernier && <p className="text-sm text-accent-clair mt-0.5">Dernière fois : {dernier.map((s) => resumeSerie(s, type)).join(' · ')}</p>}
+          <section className="rounded-3xl p-4 bg-carte bg-[radial-gradient(140%_120%_at_0%_0%,rgba(255,122,26,0.22)_0%,transparent_60%)] border border-white/5">
+            <div className="flex items-center justify-between gap-2">
+              <span className="flex items-center gap-1">
+                <button type="button" aria-label="Exercice précédent" disabled={index === 0} onClick={() => maj({ index: index - 1 })}
+                  className="w-8 h-8 rounded-full bg-black/30 flex items-center justify-center disabled:opacity-30"><IcoGauche taille={16} /></button>
+                <span className="h-8 px-2.5 rounded-full bg-black/30 text-[12px] font-semibold leading-8 text-clair whitespace-nowrap">
+                  {plan.length ? `Exercice ${index + 1} / ${plan.length}` : 'Séance libre'}
+                </span>
+                <button type="button" aria-label="Exercice suivant" disabled={index >= plan.length - 1} onClick={() => maj({ index: index + 1 })}
+                  className="w-8 h-8 rounded-full bg-black/30 flex items-center justify-center disabled:opacity-30"><IcoDroite taille={16} /></button>
+              </span>
+              <button type="button" onClick={() => setFeuille('technique')} aria-label="Voir la technique"
+                className="h-8 px-3 rounded-full bg-black/30 text-[13px] font-semibold flex items-center gap-1.5 shrink-0">
+                <IcoVideo taille={18} className="text-accent" />Technique
+              </button>
             </div>
-            <button type="button" aria-label="Exercice suivant" disabled={index >= plan.length - 1} onClick={() => maj({ index: index + 1 })}
-              className="w-11 h-11 shrink-0 rounded-xl bg-carte flex items-center justify-center disabled:opacity-30"><IcoDroite taille={20} /></button>
-          </div>
+            <h1 className="font-titre text-[28px] font-bold leading-tight mt-3">{exo?.nom ?? '…'}</h1>
+            {exo?.muscle && <p className="text-[13px] font-semibold text-accent-clair mt-0.5">{exo.muscle}</p>}
+            <div className="flex flex-wrap gap-1.5 mt-3">
+              <Pastille>{ligne.seriesCibles} série{ligne.seriesCibles > 1 ? 's' : ''}</Pastille>
+              <Pastille>{ligne.repsCibles}{type === 'duree' || /s$|min/.test(ligne.repsCibles) ? '' : ' reps'}</Pastille>
+              {ligne.reposSecondes > 0 && <Pastille>Repos {formatDuree(ligne.reposSecondes)}</Pastille>}
+            </div>
+            {dernier && <p className="text-[13px] text-accent-clair mt-3">Dernière fois : {dernier.map((s) => resumeSerie(s, type)).join(' · ')}</p>}
+            {technique && faites === 0 && <p className="text-[13px] text-clair mt-2 leading-snug"><span className="text-doux">Clé : </span>{technique.etapes[1] ?? technique.etapes[0]}</p>}
+          </section>
 
-          <div className="flex flex-col gap-2">
+          <div className="flex flex-col gap-1.5">
             {seriesExo.map((s) => (
               <button key={s.id} type="button" onClick={() => setFeuille({ edition: s })}
-                className="flex items-center justify-between bg-carte rounded-xl px-4 py-2.5 text-[15px] text-doux">
-                <span>Série {s.numero}</span><span className="text-clair">{resumeSerie(s, type)}</span><IcoCheck taille={20} className="text-ok" />
+                className="flex items-center gap-3 bg-carte rounded-2xl px-3.5 h-11 text-[15px]">
+                <span className="w-7 h-7 rounded-full bg-ok/15 text-ok flex items-center justify-center"><IcoCheck taille={16} /></span>
+                <span className="text-doux">Série {s.numero}</span>
+                <span className="ml-auto font-semibold text-clair">{resumeSerie(s, type)}</span>
               </button>
             ))}
-            <div className="flex items-center justify-between border-2 border-accent rounded-xl px-4 py-2 text-[15px] font-semibold">
-              <span>Série {numero}</span><span className="text-accent-clair">{faites >= ligne.seriesCibles ? 'En plus' : 'En cours'}</span>
+            <div className="flex items-center gap-3 rounded-2xl px-3.5 h-11 text-[15px] font-semibold bg-accent/10 ring-2 ring-accent">
+              <span className="w-7 h-7 rounded-full bg-accent text-[#141414] text-[13px] flex items-center justify-center">{numero}</span>
+              <span>Série {numero}</span>
+              <span className="ml-auto text-accent-clair text-[13px]">{faites >= ligne.seriesCibles ? 'En plus' : 'En cours'}</span>
             </div>
             {Array.from({ length: Math.max(0, ligne.seriesCibles - faites - 1) }, (_, i) => (
-              <div key={i} className="flex items-center justify-between border border-dashed border-bord rounded-xl px-4 py-2.5 text-[15px] text-doux">
-                <span>Série {numero + i + 1}</span><span>À faire</span>
+              <div key={i} className="flex items-center gap-3 rounded-2xl px-3.5 h-10 text-[14px] text-doux border border-dashed border-bord">
+                <span className="w-7 h-7 rounded-full border border-bord text-[12px] flex items-center justify-center">{numero + i + 1}</span>
+                <span>Série {numero + i + 1}</span>
               </div>
             ))}
           </div>
 
           {valeurs.suggestion && (
-            <div className="rounded-xl bg-[#3A2412] text-accent-clair px-4 py-2.5 text-sm leading-snug">
+            <div className="rounded-2xl bg-accent/10 text-accent-clair px-4 py-3 text-sm leading-snug">
               <strong className="font-semibold">+{String(valeurs.suggestion.pas).replace('.', ',')} kg proposé :</strong> tu as fait {valeurs.suggestion.haut} reps sur toutes tes séries la dernière fois.
             </div>
           )}
           <Saisie type={type} valeurs={valeurs} setValeurs={setValeurs} />
 
-          <div className="mt-auto flex flex-col gap-2.5 pt-2">
-            <BoutonPrincipal onClick={valider}>Valider la série</BoutonPrincipal>
-            <button type="button" onClick={() => setFeuille('liste')} className="flex items-center justify-center gap-2 text-sm text-doux py-2">
-              <IcoListe taille={18} />Tous les exercices
+          <div className="fixed left-0 right-0 bottom-0 z-20 px-5 pt-3 pb-safe bg-gradient-to-t from-fond via-fond to-transparent">
+            <button type="button" onClick={valider}
+              className="w-full h-16 rounded-2xl bg-accent text-[#141414] text-[17px] font-bold flex items-center justify-center gap-2 active:scale-[0.98] transition-transform shadow-lg shadow-accent/20">
+              <IcoCheck taille={22} />Valider la série
+            </button>
+            <button type="button" onClick={() => setFeuille('liste')} className="w-full flex items-center justify-center gap-2 text-sm text-doux h-11">
+              <IcoListe taille={18} />Tous les exercices{plan.length ? ` · ${nbExosFinis} / ${plan.length}` : ''}
             </button>
           </div>
         </>
@@ -199,11 +242,15 @@ export default function Seance() {
         <div className="flex flex-col gap-2">
           {plan.map((l, i) => {
             const f = faitsParExo(l.exerciceId)
+            const fini = f >= l.seriesCibles
             return (
               <button key={i} type="button" onClick={() => { maj({ index: i }); setFeuille(null) }}
-                className={`flex items-center justify-between gap-3 rounded-xl px-4 py-3 text-left ${i === index ? 'border-2 border-accent' : 'bg-carte'}`}>
-                <span className="min-w-0">{exos.get(l.exerciceId)?.nom}</span>
-                <span className={`text-sm shrink-0 ${f >= l.seriesCibles ? 'text-ok' : 'text-doux'}`}>{f} / {l.seriesCibles}</span>
+                className={`flex items-center gap-3 rounded-2xl px-3.5 py-3 text-left ${i === index ? 'ring-2 ring-accent bg-accent/10' : 'bg-carte'}`}>
+                <span className={`w-7 h-7 shrink-0 rounded-full text-[12px] font-semibold flex items-center justify-center ${fini ? 'bg-ok/15 text-ok' : 'bg-carte2 text-doux'}`}>
+                  {fini ? <IcoCheck taille={15} /> : i + 1}
+                </span>
+                <span className="min-w-0 flex-1">{exos.get(l.exerciceId)?.nom}</span>
+                <span className={`text-sm shrink-0 ${fini ? 'text-ok' : 'text-doux'}`}>{f} / {l.seriesCibles}</span>
               </button>
             )
           })}
@@ -218,12 +265,19 @@ export default function Seance() {
       </Feuille>
 
       <Feuille ouverte={feuille === 'fin'} onFermer={() => setFeuille(null)} titre="Terminer la séance ?">
-        <p className="text-clair mb-5">{donnees.series.length} séries enregistrées en {Math.round(chrono / 60)} min.</p>
+        <div className="grid grid-cols-2 gap-2 mb-5">
+          <Stat valeur={`${Math.round(chrono / 60)} min`} libelle="Durée" />
+          <Stat valeur={donnees.series.length} libelle={`série${donnees.series.length > 1 ? 's' : ''}`} />
+          <Stat valeur={plan.length ? `${nbExosFinis} / ${plan.length}` : nbExosFinis} libelle="exercices finis" />
+          <Stat valeur={`${Math.round(volume).toLocaleString('fr-FR')} kg`} libelle="soulevés au total" />
+        </div>
         <div className="flex flex-col gap-3">
           <BoutonPrincipal onClick={terminer}>Terminer</BoutonPrincipal>
           <BoutonSecondaire onClick={() => setFeuille(null)} className="h-12">Continuer la séance</BoutonSecondaire>
         </div>
       </Feuille>
+
+      {feuille === 'technique' && exo && <FicheTechnique exo={exo} technique={technique} onFermer={() => setFeuille(null)} />}
 
       {feuille?.edition && (
         <EditionSerie serie={feuille.edition} type={exos.get(feuille.edition.exerciceId)?.type} onFermer={() => setFeuille(null)} />
@@ -232,15 +286,84 @@ export default function Seance() {
   )
 }
 
+const Pastille = ({ children }) => (
+  <span className="h-7 px-2.5 rounded-lg bg-black/30 text-[13px] font-semibold leading-7 text-clair">{children}</span>
+)
+
+const Stat = ({ valeur, libelle }) => (
+  <div className="bg-carte rounded-2xl px-4 py-3" role="group" aria-label={`${valeur} ${libelle}`}>
+    <span className="block font-titre text-2xl font-bold tabular-nums">{valeur}</span>
+    <span className="block text-[13px] text-doux">{libelle}</span>
+  </div>
+)
+
+// Démonstration : points clés, erreur à éviter et vidéo.
+function FicheTechnique({ exo, technique, onFermer }) {
+  return (
+    <Feuille ouverte onFermer={onFermer} titre={exo.nom}>
+      {exo.muscle && <span className="inline-block h-7 px-2.5 rounded-full bg-accent/15 text-[12px] font-semibold leading-7 text-accent-clair mb-4">{exo.muscle}</span>}
+      {technique ? (
+        <>
+          <h3 className="text-[13px] font-semibold text-doux uppercase tracking-wide mb-2">Les points clés</h3>
+          <ol className="flex flex-col gap-2.5 mb-4">
+            {technique.etapes.map((e, i) => (
+              <li key={i} className="flex gap-3 text-[15px] leading-relaxed">
+                <span className="w-6 h-6 mt-0.5 shrink-0 rounded-full bg-accent text-[#141414] text-[12px] font-bold flex items-center justify-center">{i + 1}</span>
+                <span>{e}</span>
+              </li>
+            ))}
+          </ol>
+          <div className="rounded-2xl bg-[#3A1A1A] text-[#FFB4A8] px-4 py-3 text-sm leading-snug mb-5">
+            <strong className="font-semibold">À éviter : </strong>{technique.erreur}
+          </div>
+        </>
+      ) : (
+        <p className="text-sm text-clair mb-5">Pas de fiche écrite pour cet exercice, mais tu peux regarder une démonstration en vidéo.</p>
+      )}
+      <a href={lienVideo(exo)} target="_blank" rel="noopener noreferrer"
+        className="h-14 rounded-2xl bg-carte2 font-semibold flex items-center justify-center gap-2">
+        <IcoVideo taille={22} className="text-accent" />Voir une démonstration vidéo
+      </a>
+      <p className="text-xs text-doux text-center mt-2">S’ouvre sur YouTube. Reviens ensuite dans l’appli : ta séance est gardée.</p>
+    </Feuille>
+  )
+}
+
 function Saisie({ type, valeurs, setValeurs }) {
   if (type === 'duree') {
-    return <Compteur libelle="Durée (secondes)" valeur={valeurs.dureeS} pas={5} max={36000} onChange={(v) => setValeurs({ ...valeurs, dureeS: v })} />
+    return <Reglage libelle="Durée (secondes)" valeur={valeurs.dureeS} pas={15} max={36000} aide={formatDuree(valeurs.dureeS)}
+      onChange={(v) => setValeurs({ ...valeurs, dureeS: v })} />
   }
   return (
-    <div className="grid grid-cols-2 gap-3">
-      <Compteur libelle={type === 'corps' ? 'Lest (kg)' : 'Poids (kg)'} valeur={valeurs.poidsKg} pas={2.5} max={1000} decimal
+    <div className="flex flex-col gap-2">
+      <Reglage libelle={type === 'corps' ? 'Lest (kg)' : 'Poids (kg)'} valeur={valeurs.poidsKg} pas={2.5} max={1000} decimal
         onChange={(v) => setValeurs({ ...valeurs, poidsKg: v })} />
-      <Compteur libelle="Répétitions" valeur={valeurs.reps} max={1000} onChange={(v) => setValeurs({ ...valeurs, reps: v })} />
+      <Reglage libelle="Répétitions" valeur={valeurs.reps} max={1000} onChange={(v) => setValeurs({ ...valeurs, reps: v })} />
+    </div>
+  )
+}
+
+// Réglage d'une valeur : − / valeur / +, gros boutons faciles au pouce.
+function Reglage({ libelle, valeur, onChange, pas = 1, min = 0, max = 100000, decimal = false, aide }) {
+  // Entier si la valeur n'est pas décimale (reps, secondes) : la base refuse "8,5 reps".
+  const changer = (v) => onChange(Math.min(max, Math.max(min, decimal ? Math.round(v * 100) / 100 : Math.round(v))))
+  const bouton = 'w-[52px] h-[52px] shrink-0 rounded-full bg-carte2 text-[28px] leading-none flex items-center justify-center active:scale-90 transition-transform'
+  return (
+    <div className="bg-carte rounded-2xl px-3 py-2">
+      <span className="block text-center text-[12px] text-doux">{libelle}</span>
+      <div className="flex items-center gap-2">
+        <button type="button" aria-label={`Moins ${pas}`} onClick={() => changer(valeur - pas)} className={bouton}>−</button>
+        <input
+          aria-label={libelle}
+          className="flex-1 min-w-0 bg-transparent text-center font-titre text-[40px] leading-tight font-bold outline-none tabular-nums"
+          type="number" inputMode={decimal ? 'decimal' : 'numeric'} step="any"
+          value={Number.isFinite(valeur) ? valeur : ''}
+          onFocus={(e) => e.target.select()}
+          onChange={(e) => { const v = parseFloat(e.target.value.replace(',', '.')); changer(Number.isFinite(v) ? v : 0) }}
+        />
+        <button type="button" aria-label={`Plus ${pas}`} onClick={() => changer(valeur + pas)} className={bouton}>+</button>
+      </div>
+      {aide && <span className="block text-center text-[12px] text-doux -mt-1">{aide}</span>}
     </div>
   )
 }
@@ -314,44 +437,55 @@ export function ChoixExercice({ exercices, onChoisir }) {
   )
 }
 
-function EcranRepos({ minuteur }) {
+function EcranRepos({ minuteur, exo, technique, onTechnique }) {
   const { restantMs, total, prochaine, ajuster, arreter } = minuteur
   const restant = Math.ceil(restantMs / 1000)
   const fini = restantMs === 0
-  const C = 2 * Math.PI * 102
+  const R = 108
+  const C = 2 * Math.PI * R
   const part = total ? restantMs / (total * 1000) : 0
   return (
-    <div className="min-h-dvh pt-safe pb-safe px-5 flex flex-col items-center gap-5">
-      <div className="self-stretch flex items-center justify-between pt-2">
-        <span className="w-14" />
-        <span className="text-[15px] text-doux py-2.5">Repos</span>
-        <span className="w-14" />
+    <div className="min-h-dvh pt-safe pb-safe px-5 flex flex-col items-center gap-5 bg-[radial-gradient(90%_60%_at_50%_30%,rgba(255,122,26,0.14)_0%,transparent_70%)]">
+      <div className="self-stretch flex items-center justify-center pt-3">
+        <span className="h-9 px-3.5 rounded-full bg-ok/15 text-ok text-sm font-semibold flex items-center gap-2"><IcoCheck taille={18} />Série enregistrée</span>
       </div>
-      <div className="self-stretch rounded-2xl bg-[#12301F] text-[#8FE3B0] px-4 py-3 flex items-center gap-2.5">
-        <IcoCheck taille={20} />Série enregistrée
-      </div>
-      <div className="relative w-60 h-60 mt-2" role="timer" aria-label={`${formatDuree(restant)} restantes`}>
-        <svg width="240" height="240" viewBox="0 0 240 240" aria-hidden="true">
-          <circle cx="120" cy="120" r="102" fill="none" stroke="#25282D" strokeWidth="16" />
-          <circle cx="120" cy="120" r="102" fill="none" stroke={fini ? '#5FD38D' : '#FF7A1A'} strokeWidth="16" strokeLinecap="round"
-            strokeDasharray={C} strokeDashoffset={C * (1 - part)} transform="rotate(-90 120 120)" style={{ transition: 'stroke-dashoffset 0.25s linear' }} />
+      <div className="relative w-64 h-64 mt-4" role="timer" aria-label={`${formatDuree(restant)} restantes`}>
+        <svg width="256" height="256" viewBox="0 0 256 256" aria-hidden="true">
+          <defs>
+            <linearGradient id="anneau" x1="0" y1="0" x2="1" y2="1">
+              <stop offset="0%" stopColor={fini ? '#5FD38D' : '#FFB26B'} />
+              <stop offset="100%" stopColor={fini ? '#3FB873' : '#FF7A1A'} />
+            </linearGradient>
+          </defs>
+          <circle cx="128" cy="128" r={R} fill="none" stroke="#25282D" strokeWidth="14" />
+          <circle cx="128" cy="128" r={R} fill="none" stroke="url(#anneau)" strokeWidth="14" strokeLinecap="round"
+            strokeDasharray={C} strokeDashoffset={C * (1 - part)} transform="rotate(-90 128 128)" style={{ transition: 'stroke-dashoffset 0.25s linear' }} />
         </svg>
         <div className="absolute inset-0 flex flex-col items-center justify-center gap-1">
-          <span className="font-titre text-6xl font-bold tabular-nums">{fini ? 'Go !' : formatDuree(restant)}</span>
+          <span className="text-[13px] text-doux uppercase tracking-widest">{fini ? 'C’est l’heure' : 'Repos'}</span>
+          <span className="font-titre text-[64px] leading-none font-bold tabular-nums">{fini ? 'Go !' : formatDuree(restant)}</span>
           <span className="text-sm text-doux">sur {formatDuree(total)}</span>
         </div>
       </div>
       <div className="flex gap-3">
-        <button type="button" onClick={() => ajuster(-15)} className="w-24 h-14 rounded-2xl bg-carte text-[17px] font-semibold">−15 s</button>
-        <button type="button" onClick={() => ajuster(15)} className="w-24 h-14 rounded-2xl bg-carte text-[17px] font-semibold">+15 s</button>
+        <button type="button" onClick={() => ajuster(-15)} className="w-24 h-12 rounded-full bg-carte text-[16px] font-semibold active:scale-95 transition-transform">−15 s</button>
+        <button type="button" onClick={() => ajuster(15)} className="w-24 h-12 rounded-full bg-carte text-[16px] font-semibold active:scale-95 transition-transform">+15 s</button>
       </div>
       {prochaine && (
-        <div className="self-stretch bg-carte rounded-2xl p-4 flex flex-col gap-1">
-          <span className="text-[13px] text-doux">Ensuite</span>
+        <div className="self-stretch bg-carte rounded-2xl p-4 flex flex-col gap-1.5 mt-1">
+          <span className="text-[12px] text-doux uppercase tracking-wide">Ensuite</span>
           <span className="text-[17px] font-semibold">{prochaine}</span>
+          {technique && (
+            <button type="button" onClick={onTechnique} className="mt-1 text-left text-[13px] leading-snug text-clair">
+              <span className="text-accent font-semibold">Rappel {exo?.nom ? `· ${exo.nom}` : ''} : </span>{technique.erreur}
+            </button>
+          )}
         </div>
       )}
-      <BoutonPrincipal className="mt-auto" onClick={arreter}>{fini ? 'C’est reparti' : 'Passer le repos'}</BoutonPrincipal>
+      <button type="button" onClick={arreter}
+        className={`mt-auto w-full h-16 rounded-2xl text-[17px] font-bold active:scale-[0.98] transition-transform ${fini ? 'bg-ok text-[#141414]' : 'bg-accent text-[#141414]'}`}>
+        {fini ? 'C’est reparti' : 'Passer le repos'}
+      </button>
     </div>
   )
 }

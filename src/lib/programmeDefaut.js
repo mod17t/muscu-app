@@ -15,6 +15,7 @@ export const PLANNINGS = {
     objectifPoids: { min: 0.5, max: 1 }, // prise de muscle (kg par mois)
     bonus: ['prog-bonus-bras', 'prog-bonus-abdos'],
     recommande: true,
+    etiquette: 'Pour Kader · physique en V',
   },
   ulf: {
     id: 'ulf',
@@ -24,6 +25,7 @@ export const PLANNINGS = {
     semaine: 'Lun. Upper · Mer. Lower · Ven. Full body',
     objectifPoids: { min: 0.5, max: 1 },
     bonus: ['prog-bonus-bras', 'prog-bonus-abdos'],
+    etiquette: 'Intermédiaire',
   },
   morgane: {
     id: 'morgane',
@@ -34,6 +36,52 @@ export const PLANNINGS = {
     conseil: 'Commence léger et soigne la technique. Mange à ta faim avec des protéines à chaque repas et dors bien : c’est ce qui fait progresser.',
     objectifPoids: null, // pas d'objectif de poids : on suit la force et la régularité
     bonus: ['morgane-bonus'],
+    etiquette: 'Débutante · salle complète',
+  },
+  kley: {
+    id: 'kley',
+    nom: 'Morgane Gym Kley',
+    jours: 3,
+    resume: 'Pensé pour la salle Kley : seulement des haltères, le tapis de course et ton poids du corps. Pas de machine ni de poulie. Fessiers, jambes, posture et gainage, pour une débutante.',
+    semaine: 'Lun. Séance A · Mer. Séance B · Ven. Séance C',
+    conseil: 'Haltères légers au début (2 à 6 kg). Quand tu fais le haut de la fourchette sur toutes les séries, prends 1 à 2 kg de plus. Pompes : contre le mur, puis mains sur un support plus bas, puis sur les genoux. La descente lente te mène à ta première vraie pompe en quelques semaines.',
+    objectifPoids: null,
+    bonus: ['kley-bonus'],
+    etiquette: 'Débutante · haltères seulement',
+  },
+  ppl: {
+    id: 'ppl',
+    nom: 'Push Pull Legs',
+    jours: 6,
+    seances: 3,
+    resume: 'Pour aller plus loin après quelques mois : poussée, tirage, jambes, deux fois par semaine. Plus de volume pour les pecs, le dos et les bras.',
+    semaine: 'Push · Pull · Legs, deux fois, 1 jour de repos',
+    conseil: 'Six séances, c’est exigeant : dors bien et mange assez. Si tu récupères mal, reviens au V-Taper 4 jours.',
+    objectifPoids: { min: 0.5, max: 1 },
+    bonus: ['prog-bonus-bras', 'prog-bonus-abdos'],
+    etiquette: 'Avancé · 6 jours',
+  },
+  express: {
+    id: 'express',
+    nom: 'Express 45 min',
+    jours: 3,
+    resume: 'Pour les semaines chargées (partiels, boulot) : trois séances full body courtes, sur les gros exercices, pour garder ton muscle et ta force.',
+    semaine: 'Lun. Express A · Mer. Express B · Ven. Express C',
+    conseil: 'Repos plus courts et moins d’exercices : reste concentré, pas de téléphone entre les séries. Reviens au V-Taper dès que tu as plus de temps.',
+    objectifPoids: null,
+    bonus: [],
+    etiquette: 'Semaine chargée',
+  },
+  maison: {
+    id: 'maison',
+    nom: 'Sans matériel',
+    jours: 3,
+    resume: 'À la maison ou en vacances, sans aucune machine : pompes, dips sur chaises, rowing sous une table, squats, fentes et gainage.',
+    semaine: 'Lun. Haut du corps · Mer. Jambes & abdos · Ven. Full body',
+    conseil: 'Sans charge, on progresse en faisant plus de répétitions et en descendant plus lentement (3 secondes). Vérifie que la table et les chaises sont bien stables.',
+    objectifPoids: null,
+    bonus: [],
+    etiquette: 'Maison ou vacances',
   },
 }
 
@@ -82,6 +130,23 @@ const EX = {
   'kickback-poulie': ['Kickback fessier à la poulie', 'Fessiers', 'charge'],
   'step-up': ['Step-up sur banc', 'Fessiers', 'charge'],
   'rowing-un-bras': ['Rowing haltère un bras', 'Dos', 'charge'],
+  // Ajoutés pour Morgane Gym Kley (haltères seulement) et Sans matériel
+  'tapis-marche': ['Marche inclinée sur tapis', 'Cardio', 'duree'],
+  'tapis-cardio': ['Cardio sur tapis (fin de séance)', 'Cardio', 'duree'],
+  'pont-fessier-haltere': ['Pont fessier au sol avec haltère', 'Fessiers', 'charge'],
+  'squat-sumo-haltere': ['Squat sumo haltère', 'Fessiers', 'charge'],
+  'pompes-inclinees': ['Pompes inclinées (mur, puis support plus bas)', 'Pecs', 'corps'],
+  'pompes-negatives': ['Pompe en descente lente (5 s)', 'Pecs', 'corps'],
+  'rowing-penche-halteres': ['Rowing haltères buste penché', 'Dos', 'charge'],
+  'floor-press': ['Développé au sol haltères', 'Pecs', 'charge'],
+  'dev-epaules-halteres': ['Développé épaules haltères', 'Épaules', 'charge'],
+  'curl-halteres': ['Curl haltères', 'Biceps', 'charge'],
+  'dips-chaise': ['Dips entre deux chaises', 'Triceps', 'corps'],
+  'rowing-table': ['Rowing inversé sous une table', 'Dos', 'corps'],
+  'pompes-piquees': ['Pompes piquées (épaules)', 'Épaules', 'corps'],
+  'squat-pdc': ['Squat au poids du corps (descente 3 s)', 'Quadriceps', 'corps'],
+  'pont-fessier-1j': ['Pont fessier une jambe', 'Fessiers', 'corps'],
+  burpees: ['Burpees', 'Cardio', 'corps'],
 }
 
 // [idExercice, séries, reps visées, repos en secondes]
@@ -242,9 +307,160 @@ const PROGS = [
       ['dead-bug', 3, '12 / côté', 60],
     ],
   },
+
+  // ---------- Morgane Gym Kley : haltères, tapis, poids du corps ----------
+  {
+    id: 'kley-a', nom: 'Séance A — Fessiers & jambes', planning: 'kley', categorie: 'principal', ordre: 31, duree: '≈ 50 min',
+    lignes: [
+      ['tapis-marche', 1, '8 min', 30],
+      ['squat-gobelet', 3, '10-12', 90],
+      ['pont-fessier-haltere', 3, '12-15', 75],
+      ['sdt-roumain-halteres', 3, '10-12', 90],
+      ['fentes-arriere', 2, '8 / jambe', 90],
+      ['squat-sumo-haltere', 2, '12', 75],
+      ['gainage', 3, '20-30 s', 45],
+    ],
+  },
+  {
+    id: 'kley-b', nom: 'Séance B — Haut du corps & posture', planning: 'kley', categorie: 'principal', ordre: 32, duree: '≈ 50 min',
+    lignes: [
+      ['tapis-marche', 1, '8 min', 30],
+      ['pompes-inclinees', 3, '6-10', 75],
+      ['rowing-penche-halteres', 3, '10-12', 90],
+      ['floor-press', 3, '10-12', 90],
+      ['dev-epaules-halteres', 3, '10-12', 90],
+      ['elev-lat-halteres', 2, '12-15', 60],
+      ['dead-bug', 3, '8 / côté', 45],
+    ],
+  },
+  {
+    id: 'kley-c', nom: 'Séance C — Full body & cardio', planning: 'kley', categorie: 'principal', ordre: 33, duree: '≈ 55 min',
+    lignes: [
+      ['tapis-marche', 1, '8 min', 30],
+      ['fentes-arriere', 3, '10 / jambe', 90],
+      ['pont-fessier-haltere', 3, '15', 75],
+      ['rowing-un-bras', 3, '10-12 / bras', 75],
+      ['pompes-negatives', 3, '3-5', 90],
+      ['curl-halteres', 2, '12', 60],
+      ['gainage-lat', 2, '20 s / côté', 45],
+      ['tapis-cardio', 1, '15 min', 0],
+    ],
+  },
+  {
+    id: 'kley-bonus', nom: 'Bonus fessiers & abdos (sans machine)', planning: 'kley', categorie: 'bonus', ordre: 34, duree: '≈ 30 min',
+    lignes: [
+      ['pont-fessier-haltere', 3, '15', 60],
+      ['squat-sumo-haltere', 3, '15', 60],
+      ['fentes-arriere', 2, '10 / jambe', 60],
+      ['dead-bug', 3, '10 / côté', 45],
+      ['gainage', 3, '30 s', 45],
+    ],
+  },
+
+  // ---------- Push Pull Legs ----------
+  {
+    id: 'ppl-push', nom: 'Push — Pecs, épaules, triceps', planning: 'ppl', categorie: 'principal', ordre: 41, duree: '≈ 75 min',
+    lignes: [
+      ['dc-barre', 4, '6-8', 180],
+      ['inc-halteres', 3, '8-10', 120],
+      ['dev-epaules-machine', 3, '8-10', 120],
+      ['ecartes-bas-haut', 3, '12-15', 75],
+      ['elev-lat-poulie', 4, '12-15', 60],
+      ['ext-tri-poulie', 3, '10-12', 60],
+      ['ext-tri-tete', 2, '12', 60],
+    ],
+  },
+  {
+    id: 'ppl-pull', nom: 'Pull — Dos & biceps', planning: 'ppl', categorie: 'principal', ordre: 42, duree: '≈ 75 min',
+    lignes: [
+      ['tractions', 4, '6-10', 150],
+      ['rowing-barre', 3, '8-10', 120],
+      ['tirage-vertical', 3, '10-12', 90],
+      ['rowing-poulie', 3, '10-12', 90],
+      ['face-pull', 3, '15', 60],
+      ['curl-ez', 3, '8-12', 75],
+      ['curl-marteau', 3, '10-12', 60],
+    ],
+  },
+  {
+    id: 'ppl-legs', nom: 'Legs — Jambes & abdos', planning: 'ppl', categorie: 'principal', ordre: 43, duree: '≈ 70 min',
+    lignes: [
+      ['squat', 4, '6-10', 180],
+      ['sdt-roumain', 3, '8-10', 150],
+      ['presse', 3, '10-12', 120],
+      ['leg-curl', 3, '10-12', 90],
+      ['mollets-debout', 4, '10-15', 60],
+      ['releves-jambes', 3, '10-15', 60],
+    ],
+  },
+
+  // ---------- Express 45 min ----------
+  {
+    id: 'express-a', nom: 'Express A — Squat & pecs', planning: 'express', categorie: 'principal', ordre: 51, duree: '≈ 45 min',
+    lignes: [
+      ['squat', 3, '8-10', 120],
+      ['dc-barre', 3, '8-10', 120],
+      ['rowing-barre', 3, '8-10', 90],
+      ['elev-lat-halteres', 3, '12-15', 45],
+      ['gainage', 2, '45 s', 45],
+    ],
+  },
+  {
+    id: 'express-b', nom: 'Express B — Dos & ischios', planning: 'express', categorie: 'principal', ordre: 52, duree: '≈ 45 min',
+    lignes: [
+      ['sdt-roumain', 3, '8-10', 120],
+      ['tractions', 3, '6-10', 120],
+      ['inc-halteres', 3, '8-12', 90],
+      ['fentes-bulgares', 2, '10 / jambe', 90],
+      ['curl-marteau', 2, '10-12', 45],
+    ],
+  },
+  {
+    id: 'express-c', nom: 'Express C — Jambes & épaules', planning: 'express', categorie: 'principal', ordre: 53, duree: '≈ 45 min',
+    lignes: [
+      ['presse', 3, '10-12', 90],
+      ['tirage-vertical', 3, '10-12', 90],
+      ['dev-epaules-machine', 3, '8-10', 90],
+      ['leg-curl', 2, '12', 60],
+      ['ext-tri-poulie', 2, '12', 45],
+    ],
+  },
+
+  // ---------- Sans matériel ----------
+  {
+    id: 'maison-a', nom: 'Maison A — Haut du corps', planning: 'maison', categorie: 'principal', ordre: 61, duree: '≈ 40 min',
+    lignes: [
+      ['pompes', 4, 'max - 2', 90],
+      ['rowing-table', 4, '8-12', 90],
+      ['dips-chaise', 3, '8-15', 75],
+      ['pompes-piquees', 3, '6-10', 75],
+      ['gainage', 3, '45 s', 45],
+    ],
+  },
+  {
+    id: 'maison-b', nom: 'Maison B — Jambes & abdos', planning: 'maison', categorie: 'principal', ordre: 62, duree: '≈ 40 min',
+    lignes: [
+      ['squat-pdc', 4, '15-20', 75],
+      ['fentes-bulgares', 3, '10-12 / jambe', 75],
+      ['pont-fessier-1j', 3, '12 / jambe', 60],
+      ['mollets-debout', 3, '20', 45],
+      ['dead-bug', 3, '10 / côté', 45],
+      ['gainage-lat', 3, '30 s / côté', 45],
+    ],
+  },
+  {
+    id: 'maison-c', nom: 'Maison C — Full body', planning: 'maison', categorie: 'principal', ordre: 63, duree: '≈ 35 min',
+    lignes: [
+      ['burpees', 3, '10', 60],
+      ['pompes', 3, 'max - 2', 75],
+      ['squat-pdc', 3, '20', 60],
+      ['rowing-table', 3, '10', 75],
+      ['gainage', 3, '45 s', 45],
+    ],
+  },
 ]
 
-const VERSION_PROGRAMMES = 2
+const VERSION_PROGRAMMES = 3
 
 // Installe (ou complète) les plannings fournis avec l'appli.
 // Ne touche jamais à un programme ou un exercice déjà présent : ceux que tu as

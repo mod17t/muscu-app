@@ -208,8 +208,8 @@ describe('limites d\'import', () => {
     expect(LIGNES_MAX_PAR_TABLE).toBe(50000)
   })
 
-  it('les 7 tables synchronisées ont un schéma', () => {
-    expect(Object.keys(SCHEMAS).sort()).toEqual(['exercices', 'lignes', 'pesees', 'presences', 'programmes', 'seances', 'series'])
+  it('les 9 tables synchronisées ont un schéma', () => {
+    expect(Object.keys(SCHEMAS).sort()).toEqual(['courses', 'exercices', 'favoris', 'lignes', 'pesees', 'presences', 'programmes', 'seances', 'series'])
   })
 })
 

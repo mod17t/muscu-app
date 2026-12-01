@@ -64,6 +64,13 @@ const premierNombre = (t, defaut) => {
   return m ? Number(m[0]) : defaut
 }
 
+// Durée visée en secondes : « 30-45 s » → 30, « 8 min » → 480.
+export function dureeCible(texte, defaut = 30) {
+  const n = premierNombre(texte, null)
+  if (n == null) return defaut
+  return /min/i.test(String(texte)) ? n * 60 : n
+}
+
 // Valeurs proposées pour la prochaine série : la dernière série faite aujourd'hui,
 // sinon la séance précédente (avec +2,5 kg si le haut de la fourchette a été atteint partout),
 // sinon le bas de la fourchette.
@@ -83,7 +90,7 @@ export async function valeursProposees(exerciceId, seanceId, numero, ligne, type
     const d = memeSeance.find((s) => s.numero === numero) ?? memeSeance[0]
     return { poidsKg: d.poidsKg ?? 0, reps: d.reps ?? 0, dureeS: d.dureeS ?? 30 }
   }
-  return { poidsKg: 0, reps: premierNombre(ligne?.repsCibles, 10), dureeS: premierNombre(ligne?.repsCibles, 30) }
+  return { poidsKg: 0, reps: premierNombre(ligne?.repsCibles, 10), dureeS: dureeCible(ligne?.repsCibles) }
 }
 
 // "Dernière fois" : résumé de la dernière séance pour cet exercice.

@@ -1,3 +1,4 @@
+import { lazy, Suspense } from 'react'
 import { Routes, Route, Navigate } from 'react-router-dom'
 import { MinuteurProvider } from './lib/minuteur'
 import Accueil from './pages/Accueil'
@@ -9,9 +10,12 @@ import ProgrammeEdition from './pages/ProgrammeEdition'
 import Historique from './pages/Historique'
 import SeanceDetail from './pages/SeanceDetail'
 import Reglages from './pages/Reglages'
-import Nutrition from './pages/Nutrition'
 import NouveauMotDePasse from './pages/NouveauMotDePasse'
 import { ROUTE_RECUPERATION } from './lib/auth'
+
+// Nutrition (catalogue d'aliments et recettes) chargée à part : l'appli démarre plus vite.
+// Le fichier est quand même mis en cache par le service worker, donc dispo hors ligne.
+const Nutrition = lazy(() => import('./pages/Nutrition'))
 
 export default function App() {
   return (
@@ -26,7 +30,7 @@ export default function App() {
         <Route path="/historique" element={<Historique />} />
         <Route path="/historique/:id" element={<SeanceDetail />} />
         <Route path="/reglages" element={<Reglages />} />
-        <Route path="/nutrition" element={<Nutrition />} />
+        <Route path="/nutrition" element={<Suspense fallback={<div className="min-h-dvh" />}><Nutrition /></Suspense>} />
         <Route path={ROUTE_RECUPERATION} element={<NouveauMotDePasse />} />
         <Route path="*" element={<Navigate to="/" replace />} />
       </Routes>

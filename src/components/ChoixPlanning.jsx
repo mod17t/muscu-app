@@ -16,6 +16,7 @@ export default function ChoixPlanning({ actif, onChoisir }) {
                 ? <span className="flex items-center gap-1 text-xs text-accent-clair bg-[#3A2412] px-2.5 py-1 rounded-full"><IcoCheck taille={14} />Actif</span>
                 : pl.recommande && <span className="text-xs text-accent-clair bg-[#3A2412] px-2.5 py-1 rounded-full">Recommandé</span>}
             </span>
+            {pl.etiquette && <span className="text-[12px] font-semibold text-accent-clair">{pl.etiquette}</span>}
             <span className="text-[13px] text-doux">{pl.jours} séances par semaine · {pl.semaine}</span>
             <span className="text-sm text-clair leading-relaxed">{pl.resume}</span>
           </button>
