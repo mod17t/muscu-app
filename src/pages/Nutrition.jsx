@@ -3,6 +3,7 @@ import { useSearchParams } from 'react-router-dom'
 import { useLiveQuery } from 'dexie-react-hooks'
 import { db, vivants } from '../lib/db'
 import { PROFILS_NUTRITION, profilPourPlanning } from '../lib/nutrition'
+import { idRecetteActuel } from '../lib/recettes'
 import { lirePlanningActif } from '../lib/programmeDefaut'
 import { Page, Puce, Segments, Toast } from '../components/ui'
 import VueReperes from './nutrition/VueReperes'
@@ -16,7 +17,7 @@ const VUES = ['reperes', 'aliments', 'recettes', 'menu', 'courses']
 export default function Nutrition() {
   const planning = useLiveQuery(() => lirePlanningActif(), [])
   const courses = useLiveQuery(async () => vivants(await db.courses.toArray()), [])
-  const favoris = useLiveQuery(async () => new Set(vivants(await db.favoris.toArray()).map((f) => f.id)), [])
+  const favoris = useLiveQuery(async () => new Set(vivants(await db.favoris.toArray()).map((f) => idRecetteActuel(f.id))), [])
   const [params, setParams] = useSearchParams()
   const [toast, setToast] = useState(null)
   const minuterie = useRef(null)

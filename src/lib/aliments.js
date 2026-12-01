@@ -33,8 +33,10 @@ export const ALIMENTS = [
   a('steak-5', 'Steak haché 5 %', 'viandes', 'boucherie', 'g', 125, 21, 100, 11, 'Fer et protéines, cuit en 4 min', { mots: ['steak hache', 'viande hachee', 'steak'], portionTxt: '1 steak (100 g)' }),
   a('steak-15', 'Steak haché 15 %', 'viandes', 'boucherie', 'g', 210, 18, 100, 9, 'Plus de calories pour la prise de masse', { portionTxt: '1 steak (100 g)' }),
   a('boeuf', 'Bœuf à griller (rumsteck)', 'viandes', 'boucherie', 'g', 125, 22, 150, 22, 'Riche en fer et en zinc', { mots: ['boeuf', 'rumsteck'], portionTxt: '150 g (cru)' }),
-  a('porc', 'Filet mignon de porc', 'viandes', 'boucherie', 'g', 120, 21, 150, 14, 'Maigre, souvent en promo', { mots: ['porc'], portionTxt: '150 g (cru)' }),
-  a('jambon', 'Jambon blanc dégraissé', 'viandes', 'boucherie', 'g', 110, 21, 80, 14, 'Des protéines sans cuisson', { mots: ['jambon'], portionTxt: '2 tranches (80 g)' }),
+  // porc : jamais utilisé dans les recettes ni les menus (Kader ne mange pas de porc).
+  a('porc', 'Filet mignon de porc', 'viandes', 'boucherie', 'g', 120, 21, 150, 14, 'Maigre, souvent en promo', { mots: ['porc'], portionTxt: '150 g (cru)', porc: true }),
+  a('jambon', 'Jambon blanc dégraissé (porc)', 'viandes', 'boucherie', 'g', 110, 21, 80, 14, 'Des protéines sans cuisson', { mots: ['jambon'], portionTxt: '2 tranches (80 g)', porc: true }),
+  a('blanc-dinde', 'Blanc de dinde en tranches', 'viandes', 'boucherie', 'g', 105, 22, 80, 14, 'Comme le jambon, sans porc', { mots: ['blanc de dinde', 'blanc de poulet', 'jambon de dinde', 'jambon de poulet'], portionTxt: '2 tranches (80 g)' }),
   a('saumon', 'Pavé de saumon', 'viandes', 'boucherie', 'g', 200, 20, 120, 24, 'Oméga-3 pour la peau et le cœur', { mots: ['saumon'], portionTxt: '1 pavé (120 g)' }),
   a('saumon-fume', 'Saumon fumé', 'viandes', 'frais', 'g', 180, 22, 50, 35, 'Oméga-3, prêt à manger', { portionTxt: '2 tranches (50 g)' }),
   a('thon', 'Thon au naturel', 'viandes', 'epicerie', 'pc', 120, 27, 1, 1.8, 'Pas cher, se garde des mois', { mots: ['thon'], pc: ['boîte', 'boîtes'], portionTxt: '1 boîte (≈ 105 g égouttés)' }),

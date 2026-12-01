@@ -42,9 +42,9 @@ const BRUTES = [
   r('poulet-curry', 'Poulet curry coco', 'kader', 'repas', 20, 1,
     [['poulet', 170], ['lait-coco', 100], ['oignon', 0.5], ['epices', 1, 'cc'], ['riz', 110], ['petits-pois', 100], ['huile-colza', 1, 'cc']],
     ['Fais cuire le riz.', 'Fais dorer l’oignon puis le poulet en morceaux avec le curry.', 'Ajoute le lait de coco et les petits pois, laisse 8 min.', 'Sers sur le riz.']),
-  r('gratin-pates-jambon', 'Gratin de pâtes au jambon', 'kader', 'repas', 25, 1,
-    [['pates', 130], ['jambon', 100], ['creme', 30], ['emmental', 40], ['haricots-verts', 150]],
-    ['Fais cuire les pâtes, garde-les un peu fermes.', 'Mélange pâtes, jambon en dés et crème dans un plat.', 'Couvre d’emmental, 10 min au four à 200 °C.', 'Sers avec les haricots verts.']),
+  r('gratin-pates-dinde', 'Gratin de pâtes au blanc de dinde', 'kader', 'repas', 25, 1,
+    [['pates', 130], ['blanc-dinde', 100], ['creme', 30], ['emmental', 40], ['haricots-verts', 150]],
+    ['Fais cuire les pâtes, garde-les un peu fermes.', 'Mélange pâtes, blanc de dinde en dés et crème dans un plat.', 'Couvre d’emmental, 10 min au four à 200 °C.', 'Sers avec les haricots verts.']),
   r('hachis-parmentier', 'Hachis parmentier (4 portions)', 'kader', 'repas', 45, 4,
     [['pdt', 1200], ['steak-5', 500], ['lait-demi', 200], ['emmental', 80], ['oignon', 1], ['epices', 1, 'cc']],
     ['Fais cuire les pommes de terre épluchées 20 min dans l’eau.', 'Pendant ce temps, fais revenir l’oignon et la viande avec les herbes.', 'Écrase les pommes de terre avec le lait chaud.', 'Viande dans le plat, purée dessus, emmental, 15 min au four à 200 °C.']),
@@ -111,8 +111,8 @@ const BRUTES = [
     [['haricots-rouges', 2], ['mais', 1], ['tomates-concassees', 2], ['oignon', 1], ['poivron', 150], ['epices', 2, 'cc'], ['riz', 210], ['huile-colza', 1, 'cs']],
     ['Fais revenir oignon et poivron dans l’huile.', 'Ajoute haricots, maïs, tomates et épices.', 'Laisse mijoter 15 min.', 'Sers avec le riz. Se garde 3 jours au frigo.']),
   r('riz-cantonais', 'Riz cantonais maison', 'tous', 'repas', 15, 1,
-    [['riz', 80], ['oeufs', 2], ['petits-pois', 100], ['jambon', 60], ['oignon', 0.5], ['sauce-soja', 1, 'cs'], ['huile-colza', 1, 'cs']],
-    ['Fais cuire le riz (la veille, c’est encore mieux).', 'Fais une omelette fine, coupe-la en lanières.', 'Fais revenir oignon, petits pois et jambon en dés, ajoute le riz.', 'Ajoute l’omelette et la sauce soja.']),
+    [['riz', 80], ['oeufs', 2], ['petits-pois', 100], ['blanc-dinde', 60], ['oignon', 0.5], ['sauce-soja', 1, 'cs'], ['huile-colza', 1, 'cs']],
+    ['Fais cuire le riz (la veille, c’est encore mieux).', 'Fais une omelette fine, coupe-la en lanières.', 'Fais revenir oignon, petits pois et blanc de dinde en dés, ajoute le riz.', 'Ajoute l’omelette et la sauce soja.']),
   r('pancakes-proteines', 'Pancakes protéinés', 'tous', 'matin', 15, 1,
     [['avoine', 60], ['oeufs', 2], ['banane', 1], ['fb-0', 100], ['huile-colza', 1, 'cc'], ['miel', 1, 'cc']],
     ['Mixe flocons, œufs, banane et fromage blanc.', 'Huile légèrement une poêle chaude.', 'Verse de petites louches, 2 min de chaque côté.', 'Sers avec le miel.']),
@@ -193,9 +193,13 @@ function enrichir(rec) {
   }
 }
 
+// Aucune recette avec du porc (Kader n'en mange pas) : vérifié par les tests.
 export const RECETTES = BRUTES.map(enrichir)
 const PAR_ID = new Map(RECETTES.map((x) => [x.id, x]))
-export const recetteParId = (id) => PAR_ID.get(id) ?? null
+// Recettes renommées : les menus et favoris déjà enregistrés les retrouvent.
+const ANCIENS_IDS = { 'gratin-pates-jambon': 'gratin-pates-dinde' }
+export const idRecetteActuel = (id) => ANCIENS_IDS[id] ?? id
+export const recetteParId = (id) => PAR_ID.get(idRecetteActuel(id)) ?? null
 
 export const recettesPour = (profilId) => RECETTES.filter((x) => x.pour === 'tous' || x.pour === profilId)
 

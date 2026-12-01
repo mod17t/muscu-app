@@ -2,7 +2,7 @@ import 'fake-indexeddb/auto'
 import { describe, it, expect, beforeEach } from 'vitest'
 import { db } from './db'
 import { valider } from './validation'
-import { recetteParId } from './recettes'
+import { recetteParId, RECETTES } from './recettes'
 import { alimentParId } from './aliments'
 import { ajouterArticles } from './courses'
 import {
@@ -173,5 +173,27 @@ describe('validation (synchro et import)', () => {
     expect(r.jours[0]).toEqual({ matin: 'bowl-skyr', midi: null, collation: null, soir: null, extras: [], portions: {} })
     expect(valider('menus', { ...base, jours: [{ midi: 'x', portions: { midi: 3 } }] })).toBeNull()
     expect(valider('menus', { ...base, jours: [{ midi: 'x', portions: { midi: 1.5 } }] }).jours[0].portions).toEqual({ midi: 1.5 })
+  })
+})
+
+describe('sans porc (Kader n’en mange pas)', () => {
+  it('aucune recette ne contient de porc', () => {
+    for (const r of RECETTES) {
+      for (const { al } of r.ingredients) expect(al.porc, `${r.nom} : ${al.nom}`).toBeFalsy()
+      expect(r.nom).not.toMatch(/porc|jambon|lardon|saucisse|chorizo|bacon/i)
+    }
+  })
+  it('les menus et leurs listes de courses non plus', () => {
+    for (const profilId of ['kader', 'morgane']) {
+      for (let graine = 1; graine <= 10; graine++) {
+        const { articles } = articlesDuMenu(genererMenu({ profilId, graine, debut }))
+        expect(articles.filter((a) => a.al.porc)).toEqual([])
+      }
+    }
+    for (const [id] of [...extrasPossibles('kader'), ...extrasPossibles('morgane')]) expect(alimentParId(id).porc).toBeFalsy()
+  })
+  it('un menu enregistré avec l’ancien gratin au jambon retrouve la version à la dinde', () => {
+    expect(recetteParId('gratin-pates-jambon').id).toBe('gratin-pates-dinde')
+    expect(recetteParId('gratin-pates-jambon').ingredients.some((i) => i.al.porc)).toBe(false)
   })
 })
