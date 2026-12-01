@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from 'react'
+import { useEffect, useMemo, useRef, useState } from 'react'
 import { Navigate, useNavigate } from 'react-router-dom'
 import { useLiveQuery } from 'dexie-react-hooks'
 import { db, vivants, enregistrer, supprimer, nouvelId } from '../lib/db'
@@ -53,16 +53,23 @@ export default function Seance() {
   const exos = useMemo(() => new Map((donnees?.exercices ?? []).map((e) => [e.id, e])), [donnees])
   const exo = ligne ? exos.get(ligne.exerciceId) : null
   const seriesExo = (donnees?.series ?? []).filter((s) => ligne && s.exerciceId === ligne.exerciceId).sort((a, b) => a.numero - b.numero)
-  const numero = seriesExo.length + 1
+  const faites = seriesExo.length
+  // Numéro de la prochaine série : le plus grand + 1 (une série supprimée ne crée pas de doublon).
+  const numero = seriesExo.reduce((m, s) => Math.max(m, s.numero ?? 0), 0) + 1
 
   const [valeurs, setValeurs] = useState({ poidsKg: 0, reps: 10, dureeS: 30 })
   const [dernier, setDernier] = useState(null)
   const [feuille, setFeuille] = useState(null) // 'liste' | 'ajout' | 'fin' | {edition: serie}
+  const enCours = useRef(false) // empêche un double appui sur « Valider la série »
 
   useEffect(() => {
     if (!ligne || !active) return
-    valeursProposees(ligne.exerciceId, active.seanceId, numero, ligne, exos.get(ligne.exerciceId)?.type).then(setValeurs)
-    derniereFois(ligne.exerciceId, active.seanceId).then(setDernier)
+    // Si on change d'exercice avant la réponse, l'ancienne réponse est ignorée.
+    let annule = false
+    valeursProposees(ligne.exerciceId, active.seanceId, numero, ligne, exos.get(ligne.exerciceId)?.type)
+      .then((v) => { if (!annule) setValeurs(v) })
+    derniereFois(ligne.exerciceId, active.seanceId).then((d) => { if (!annule) setDernier(d) })
+    return () => { annule = true }
   }, [ligne?.exerciceId, active?.seanceId, numero, exos.size])
 
   const chrono = useChrono(donnees?.seance?.debut)
@@ -77,7 +84,16 @@ export default function Seance() {
 
   const valider = async () => {
     debloquerSon()
-    if (!ligne) return
+    if (!ligne || enCours.current) return
+    enCours.current = true
+    try {
+      await validerSerie()
+    } finally {
+      enCours.current = false
+    }
+  }
+
+  const validerSerie = async () => {
     await enregistrer('series', {
       id: nouvelId(), seanceId: active.seanceId, exerciceId: ligne.exerciceId, numero,
       poidsKg: type === 'duree' ? null : valeurs.poidsKg, reps: type === 'duree' ? null : valeurs.reps,
@@ -85,7 +101,7 @@ export default function Seance() {
     })
     synchroBientot()
     const resume = resumeSerie(valeurs, type)
-    if (numero < ligne.seriesCibles) {
+    if (faites + 1 < ligne.seriesCibles) {
       minuteur.demarrer(ligne.reposSecondes, `Série ${numero + 1} · ${resume}`)
     } else if (index < plan.length - 1) {
       const suivant = exos.get(plan[index + 1].exerciceId)
@@ -154,9 +170,9 @@ export default function Seance() {
               </button>
             ))}
             <div className="flex items-center justify-between border-2 border-accent rounded-xl px-4 py-2 text-[15px] font-semibold">
-              <span>Série {numero}</span><span className="text-accent-clair">{numero > ligne.seriesCibles ? 'En plus' : 'En cours'}</span>
+              <span>Série {numero}</span><span className="text-accent-clair">{faites >= ligne.seriesCibles ? 'En plus' : 'En cours'}</span>
             </div>
-            {Array.from({ length: Math.max(0, ligne.seriesCibles - numero) }, (_, i) => (
+            {Array.from({ length: Math.max(0, ligne.seriesCibles - faites - 1) }, (_, i) => (
               <div key={i} className="flex items-center justify-between border border-dashed border-bord rounded-xl px-4 py-2.5 text-[15px] text-doux">
                 <span>Série {numero + i + 1}</span><span>À faire</span>
               </div>

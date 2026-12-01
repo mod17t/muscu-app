@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react'
 import { useLiveQuery } from 'dexie-react-hooks'
-import { db, TABLES_SYNC, lireMeta, effacerDonneesLocales } from '../lib/db'
+import { db, TABLES_SYNC, lireMeta, effacerDonneesLocales, dateDuJour } from '../lib/db'
 import { valider, TAILLE_MAX_IMPORT, LIGNES_MAX_PAR_TABLE } from '../lib/validation'
 import { installerProgrammeDefaut } from '../lib/programmeDefaut'
 import { supabase, cloudConfigure } from '../lib/supabase'
@@ -253,7 +253,7 @@ function Sauvegarde() {
   const exporter = async () => {
     const tables = {}
     for (const t of Object.keys(TABLES_SYNC)) tables[t] = await db.table(t).toArray()
-    const nom = `muscu-sauvegarde-${new Date().toISOString().slice(0, 10)}.json`
+    const nom = `muscu-sauvegarde-${dateDuJour()}.json`
     const blob = new Blob([JSON.stringify({ app: 'muscu', version: 1, exporteLe: new Date().toISOString(), tables }, null, 1)], { type: 'application/json' })
     const f = new File([blob], nom, { type: 'application/json' })
     try {
