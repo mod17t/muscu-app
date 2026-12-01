@@ -4,7 +4,8 @@ import { db, TABLES_SYNC, lireMeta, effacerDonneesLocales } from '../lib/db'
 import { valider, TAILLE_MAX_IMPORT, LIGNES_MAX_PAR_TABLE } from '../lib/validation'
 import { installerProgrammeDefaut } from '../lib/programmeDefaut'
 import { supabase, cloudConfigure } from '../lib/supabase'
-import { synchroniser } from '../lib/sync'
+import { synchroniser, suspendreSynchro, reprendreSynchro, compterNonEnvoyees } from '../lib/sync'
+import { problemeMotDePasse, messageErreurAuth, ROUTE_RECUPERATION } from '../lib/auth'
 import { etatPush, activerPush, desactiverPush, estInstallee, annulerNotifRepos } from '../lib/push'
 import { Page, Retour, Carte, BoutonPrincipal, BoutonSecondaire } from '../components/ui'
 
@@ -41,21 +42,16 @@ function Installation() {
   )
 }
 
-async function compterEnAttente() {
-  let n = 0
-  for (const t of Object.keys(TABLES_SYNC)) n += await db.table(t).where('dirty').equals(1).count()
-  return n
-}
-
 function Compte() {
   const [user, setUser] = useState(null)
+  const [mode, setMode] = useState('connexion') // 'connexion' | 'inscription'
   const [email, setEmail] = useState('')
-  const [code, setCode] = useState('')
-  const [etape, setEtape] = useState('email')
+  const [mdp, setMdp] = useState('')
+  const [mdp2, setMdp2] = useState('')
   const [msg, setMsg] = useState(null)
   const [occupe, setOccupe] = useState(false)
   const derniere = useLiveQuery(() => lireMeta('derniereSynchro'), [])
-  const enAttente = useLiveQuery(compterEnAttente, [])
+  const compte = useLiveQuery(compterNonEnvoyees, [])
 
   useEffect(() => {
     if (!supabase) return
@@ -77,38 +73,88 @@ function Compte() {
     try { await f() } catch (e) { setMsg({ erreur: true, texte: e.message }) } finally { setOccupe(false) }
   }
 
-  const envoyerCode = () => action(async () => {
-    const { error } = await supabase.auth.signInWithOtp({ email: email.trim(), options: { shouldCreateUser: true } })
-    if (error) throw error
-    setEtape('code')
-    setMsg({ texte: 'Email envoyé. Tape le code à 6 chiffres reçu.' })
-  })
+  const changerMode = (m) => { setMode(m); setMdp(''); setMdp2(''); setMsg(null) }
 
-  const verifier = () => action(async () => {
-    const { error } = await supabase.auth.verifyOtp({ email: email.trim(), token: code.trim(), type: 'email' })
-    if (error) throw new Error('Code incorrect ou expiré.')
-    setMsg({ texte: 'Connecté. Synchronisation en cours…' })
-    await synchroniser()
-    setMsg({ texte: 'Connecté et synchronisé.' })
+  // Première synchro après connexion. Une erreur ici n'empêche pas d'être connecté.
+  const synchroApresConnexion = async (debut) => {
+    setMsg({ texte: `${debut} Synchronisation en cours…` })
+    const r = await synchroniser().catch(() => ({ ok: false }))
+    setMsg({ texte: r.ok ? `${debut} Données synchronisées.` : `${debut} La synchro réessaiera automatiquement.` })
+  }
+
+  const seConnecter = (e) => {
+    e.preventDefault()
+    action(async () => {
+      const { error } = await supabase.auth.signInWithPassword({ email: email.trim(), password: mdp })
+      if (error) throw new Error(messageErreurAuth(error))
+      setMdp('')
+      await synchroApresConnexion('Connecté.')
+    })
+  }
+
+  const creerCompte = (e) => {
+    e.preventDefault()
+    action(async () => {
+      const pb = problemeMotDePasse(mdp)
+      if (pb) throw new Error(pb)
+      if (mdp !== mdp2) throw new Error('Les deux mots de passe ne sont pas identiques.')
+      const { data, error } = await supabase.auth.signUp({
+        email: email.trim(), password: mdp, options: { emailRedirectTo: `${window.location.origin}/` },
+      })
+      if (error) throw new Error(messageErreurAuth(error))
+      setMdp(''); setMdp2('')
+      if (data.session) return synchroApresConnexion('Compte créé.')
+      // Supabase ne dit pas qu'un email est déjà inscrit (identities vide) : on oriente vers la connexion.
+      if (Array.isArray(data.user?.identities) && data.user.identities.length === 0) {
+        setMode('connexion')
+        throw new Error('Un compte existe déjà avec cet email. Connecte-toi.')
+      }
+      setMode('connexion')
+      setMsg({ texte: 'Compte créé. Ouvre le lien reçu par email pour le confirmer, puis reviens te connecter ici.' })
+    })
+  }
+
+  const motDePasseOublie = () => action(async () => {
+    const adresse = email.trim()
+    if (!adresse.includes('@')) throw new Error("Tape d'abord ton email, puis touche « Mot de passe oublié ? ».")
+    const { error } = await supabase.auth.resetPasswordForEmail(adresse, { redirectTo: `${window.location.origin}${ROUTE_RECUPERATION}` })
+    // Même réponse que le compte existe ou non (sauf réseau / trop d'essais).
+    if (error && (error.status === 429 || error.name === 'AuthRetryableFetchError')) throw new Error(messageErreurAuth(error))
+    setMsg({ texte: 'Si un compte existe, un lien a été envoyé.' })
   })
 
   const synchroMaintenant = () => action(async () => {
-    const r = await synchroniser()
-    setMsg(r.ok ? { texte: 'Synchronisé.' } : { erreur: true, texte: r.raison === 'hors-ligne' ? 'Pas de réseau.' : 'Non connecté.' })
+    const r = await synchroniser({ reessayerRefusees: true })
+    if (!r.ok) throw new Error(r.raison === 'hors-ligne' ? 'Pas de réseau.' : r.raison === 'pause' ? 'Réessaie dans un instant.' : 'Non connecté.')
+    setMsg(r.refusees
+      ? { erreur: true, texte: `Synchronisé, mais ${r.refusees} élément(s) refusé(s) par le cloud (données invalides).` }
+      : { texte: 'Synchronisé.' })
   })
 
   // Déconnexion : dernière synchro, puis on efface les données de ce téléphone
   // (elles restent dans le cloud) pour que personne d'autre ne les voie ici.
   const deconnecter = () => action(async () => {
     if (!window.confirm('Se déconnecter ? Tes données seront effacées de ce téléphone (elles restent dans le cloud).')) return
-    const r = await synchroniser().catch(() => ({ ok: false }))
-    const restant = await compterEnAttente()
-    if ((!r.ok || restant > 0) && !window.confirm(`${restant} modification(s) n'ont pas pu être envoyées au cloud et seront perdues. Continuer ?`)) return
-    await annulerNotifRepos().catch(() => {})
-    await desactiverPush().catch(() => {})
-    await supabase.auth.signOut()
-    await effacerDonneesLocales()
-    await installerProgrammeDefaut()
+    await synchroniser().catch(() => ({ ok: false }))
+    const { enAttente, refusees } = await compterNonEnvoyees()
+    const restant = enAttente + refusees
+    if (restant > 0 && !window.confirm(`${restant} modification(s) n'ont pas pu être envoyées au cloud et seront perdues. Continuer ?`)) return
+    // Plus de synchro jusqu'à la fin : sinon elle pourrait réécrire des données du compte après l'effacement.
+    await suspendreSynchro()
+    try {
+      await annulerNotifRepos().catch(() => {})
+      await desactiverPush().catch(() => {})
+      // scope "local" : la session de CE téléphone est retirée même sans réseau
+      // (le mode par défaut la garde si la requête échoue).
+      await supabase.auth.signOut({ scope: 'local' })
+      const { data } = await supabase.auth.getSession()
+      if (data.session) throw new Error('Déconnexion impossible. Réessaie.')
+      await effacerDonneesLocales()
+      await installerProgrammeDefaut()
+    } finally {
+      reprendreSynchro()
+    }
+    setMode('connexion'); setEmail(''); setMdp(''); setMdp2('')
     setMsg({ texte: 'Déconnecté. Les données de ce téléphone ont été effacées.' })
   })
 
@@ -118,7 +164,8 @@ function Compte() {
         <p className="text-sm text-clair">Connecté : <span className="text-texte">{user.email}</span></p>
         <p className="text-sm text-doux">
           {derniere ? `Dernière synchro : ${new Date(derniere).toLocaleString('fr-FR', { dateStyle: 'short', timeStyle: 'short' })}` : 'Pas encore synchronisé'}
-          {enAttente ? ` · ${enAttente} modification${enAttente > 1 ? 's' : ''} en attente` : ''}
+          {compte?.enAttente ? ` · ${compte.enAttente} modification${compte.enAttente > 1 ? 's' : ''} en attente` : ''}
+          {compte?.refusees ? ` · ${compte.refusees} refusée${compte.refusees > 1 ? 's' : ''} par le cloud` : ''}
         </p>
         <Message m={msg} />
         <div className="flex gap-2.5">
@@ -129,24 +176,37 @@ function Compte() {
     )
   }
 
+  const inscription = mode === 'inscription'
+  const champ = 'h-12 rounded-xl bg-carte2 px-4 text-base outline-none placeholder:text-doux'
   return (
     <Section titre="Compte et synchro">
-      <p className="text-sm text-clair leading-relaxed">Connecte-toi pour sauvegarder tes séances dans le cloud et les retrouver sur un autre téléphone. Pas de mot de passe : tu reçois un code par email.</p>
-      {etape === 'email' ? (
-        <>
-          <input type="email" inputMode="email" autoComplete="email" maxLength={254} placeholder="ton@email.fr" value={email} onChange={(e) => setEmail(e.target.value)}
-            className="h-12 rounded-xl bg-carte2 px-4 text-base outline-none placeholder:text-doux" />
-          <Message m={msg} />
-          <BoutonPrincipal className="h-12 text-base" disabled={occupe || !email.includes('@')} onClick={envoyerCode}>Recevoir mon code</BoutonPrincipal>
-        </>
-      ) : (
-        <>
-          <input inputMode="numeric" autoComplete="one-time-code" maxLength={10} placeholder="Code reçu par email" value={code} onChange={(e) => setCode(e.target.value.replace(/\D/g, '').slice(0, 10))}
-            className="h-12 rounded-xl bg-carte2 px-4 text-center text-2xl tracking-[0.4em] outline-none placeholder:text-base placeholder:tracking-normal placeholder:text-doux" />
-          <Message m={msg} />
-          <BoutonPrincipal className="h-12 text-base" disabled={occupe || code.length < 6} onClick={verifier}>Me connecter</BoutonPrincipal>
-          <button type="button" className="text-sm text-doux" onClick={() => { setEtape('email'); setCode(''); setMsg(null) }}>Changer d'email</button>
-        </>
+      <p className="text-sm text-clair leading-relaxed">Connecte-toi pour sauvegarder tes séances dans le cloud et les retrouver sur un autre téléphone.</p>
+      <div className="grid grid-cols-2 gap-1 p-1 bg-carte2 rounded-xl">
+        {[['connexion', 'Se connecter'], ['inscription', 'Créer mon compte']].map(([m, l]) => (
+          <button key={m} type="button" onClick={() => changerMode(m)}
+            className={`h-10 rounded-lg text-sm font-semibold ${mode === m ? 'bg-carte text-texte' : 'text-doux'}`}>{l}</button>
+        ))}
+      </div>
+      {/* method="post" : même en cas de souci, le mot de passe ne finit jamais dans l'adresse. */}
+      <form method="post" onSubmit={inscription ? creerCompte : seConnecter} noValidate className="flex flex-col gap-3">
+        <input type="email" name="email" inputMode="email" autoComplete="username" autoCapitalize="none" spellCheck={false}
+          maxLength={254} placeholder="ton@email.fr" aria-label="Email" value={email} onChange={(e) => setEmail(e.target.value)} className={champ} />
+        <input type="password" name="password" autoComplete={inscription ? 'new-password' : 'current-password'} maxLength={128}
+          placeholder="Mot de passe" aria-label="Mot de passe" value={mdp} onChange={(e) => setMdp(e.target.value)} className={champ} />
+        {inscription && (
+          <>
+            <input type="password" name="confirmation" autoComplete="new-password" maxLength={128}
+              placeholder="Confirme le mot de passe" aria-label="Confirmation du mot de passe" value={mdp2} onChange={(e) => setMdp2(e.target.value)} className={champ} />
+            <p className="text-xs text-doux">10 caractères minimum, avec des lettres et des chiffres.</p>
+          </>
+        )}
+        <Message m={msg} />
+        <BoutonPrincipal type="submit" className="h-12 text-base" disabled={occupe || !email.includes('@') || !mdp || (inscription && !mdp2)}>
+          {inscription ? 'Créer mon compte' : 'Se connecter'}
+        </BoutonPrincipal>
+      </form>
+      {!inscription && (
+        <button type="button" disabled={occupe} className="text-sm text-doux self-center py-1" onClick={motDePasseOublie}>Mot de passe oublié ?</button>
       )}
     </Section>
   )
@@ -212,12 +272,14 @@ function Sauvegarde() {
       if (f.size > TAILLE_MAX_IMPORT) throw new Error('Fichier trop gros (5 Mo maximum).')
       let data
       try { data = JSON.parse(await f.text()) } catch { throw new Error('Fichier illisible.') }
-      if (!data || data.app !== 'muscu' || typeof data.tables !== 'object') throw new Error("Ce fichier n'est pas une sauvegarde Muscu.")
+      if (!data || data.app !== 'muscu' || !data.tables || typeof data.tables !== 'object' || Array.isArray(data.tables)) {
+        throw new Error("Ce fichier n'est pas une sauvegarde Muscu.")
+      }
       // Chaque ligne est vérifiée (types, tailles, bornes) ; les lignes invalides sont ignorées.
       const propres = {}
       let ok = 0, rejetees = 0
       for (const t of Object.keys(TABLES_SYNC)) {
-        const lignes = Array.isArray(data.tables[t]) ? data.tables[t].slice(0, LIGNES_MAX_PAR_TABLE) : []
+        const lignes = Object.hasOwn(data.tables, t) && Array.isArray(data.tables[t]) ? data.tables[t].slice(0, LIGNES_MAX_PAR_TABLE) : []
         propres[t] = []
         for (const l of lignes) {
           const v = valider(t, l)

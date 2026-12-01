@@ -1,4 +1,5 @@
 import Dexie from 'dexie'
+import { normaliser } from './validation'
 
 // Base locale (IndexedDB) — reprend le diagramme de classes validé.
 // Chaque ligne porte : updatedAt (ms), dirty (1 = à envoyer au cloud), deleted (1 = supprimée).
@@ -33,13 +34,14 @@ export const TABLES_SYNC = {
 export const nouvelId = () => crypto.randomUUID()
 
 // Enregistre (création ou modification) en marquant la ligne à synchroniser.
+// normaliser : les valeurs restent dans les limites de la base (sinon la synchro les refuserait).
 export function enregistrer(table, objet) {
-  return db.table(table).put({ ...objet, updatedAt: Date.now(), dirty: 1, deleted: 0 })
+  return db.table(table).put(normaliser(table, { ...objet, updatedAt: Date.now(), dirty: 1, deleted: 0 }))
 }
 
 export function enregistrerTout(table, objets) {
   const t = Date.now()
-  return db.table(table).bulkPut(objets.map((o) => ({ ...o, updatedAt: t, dirty: 1, deleted: 0 })))
+  return db.table(table).bulkPut(objets.map((o) => normaliser(table, { ...o, updatedAt: t, dirty: 1, deleted: 0 })))
 }
 
 // Suppression "douce" pour que la suppression se propage aussi au cloud.

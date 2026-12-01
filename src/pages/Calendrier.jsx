@@ -3,6 +3,7 @@ import { Link } from 'react-router-dom'
 import { useLiveQuery } from 'dexie-react-hooks'
 import { db, vivants, enregistrer, supprimer, dateDuJour } from '../lib/db'
 import { synchroBientot } from '../lib/sync'
+import { estDateValide } from '../lib/validation'
 import { statutDuJour, dateLisible, NOMS_MOIS } from '../lib/stats'
 import { Page, Carte, IcoGauche, IcoDroite } from '../components/ui'
 
@@ -52,6 +53,8 @@ export default function Calendrier() {
   const seancesJour = donnees.seances.filter((s) => s.date === choisi)
 
   const definir = async (st) => {
+    // Le cloud n'accepte que 2000-2100 : on ne crée pas de statut hors de ces années.
+    if (!estDateValide(choisi)) return
     const existant = parDate.get(choisi)
     if (st === null) {
       if (existant && !existant.deleted) await supprimer('presences', choisi)

@@ -12,6 +12,12 @@ import App from './App'
 import { installerProgrammeDefaut } from './lib/programmeDefaut'
 import { demarrerSynchroAuto } from './lib/sync'
 import { db } from './lib/db'
+import { nettoyerAdresse } from './lib/auth'
+
+// En premier : retire de l'adresse les jetons d'un lien d'email (#access_token=…),
+// au chargement et si l'adresse change sans recharger la page.
+nettoyerAdresse()
+window.addEventListener('hashchange', () => nettoyerAdresse())
 
 registerSW({ immediate: true })
 

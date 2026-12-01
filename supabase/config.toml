@@ -1,4 +1,5 @@
 # Seule la partie utile au déploiement de la fonction.
-# La fonction est protégée par le secret CRON_SECRET, pas par un JWT.
+# Pas de JWT : le GET ne renvoie que la clé publique VAPID, et le POST est
+# protégé par une signature HMAC générée par le cron (secret rangé dans le Vault).
 [functions.send-push]
 verify_jwt = false

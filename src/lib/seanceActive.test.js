@@ -1,0 +1,250 @@
+import 'fake-indexeddb/auto'
+import { describe, it, expect, vi, beforeEach } from 'vitest'
+
+// --- Faux navigateur (environnement node) ---
+const stockage = new Map()
+globalThis.localStorage = {
+  getItem: (k) => (stockage.has(k) ? stockage.get(k) : null),
+  setItem: (k, v) => stockage.set(k, String(v)),
+  removeItem: (k) => stockage.delete(k),
+  clear: () => stockage.clear(),
+}
+globalThis.window = new EventTarget()
+
+// Pas de cloud : on vérifie juste que la synchro est demandée.
+const synchroBientot = vi.fn()
+vi.mock('./sync', () => ({ synchroBientot: (...a) => synchroBientot(...a) }))
+
+const { db, enregistrer, dateDuJour } = await import('./db')
+const {
+  programmeSuggere, valeursProposees, demarrerSeance, terminerSeance,
+  lireSeanceActive, ecrireSeanceActive, derniereFois,
+} = await import('./seanceActive')
+
+beforeEach(async () => {
+  stockage.clear()
+  synchroBientot.mockClear()
+  await Promise.all(db.tables.map((t) => t.clear()))
+})
+
+const P = (id, categorie, ordre, nom = id) => ({ id, nom, categorie, ordre })
+const S = (programmeId, debut) => ({ id: `s-${debut}`, programmeId, debut })
+const UPPER = P('prog-upper', 'principal', 1)
+const LOWER = P('prog-lower', 'principal', 2)
+const FULL = P('prog-full', 'principal', 3)
+const BRAS = P('prog-bonus-bras', 'bonus', 4)
+const PERSO = P('perso-1', 'perso', 6)
+const TOUS = [BRAS, FULL, PERSO, LOWER, UPPER] // volontairement dans le désordre
+
+describe('programmeSuggere (rotation Upper -> Lower -> Full body)', () => {
+  it('première fois : le premier programme principal par ordre', () => {
+    expect(programmeSuggere(TOUS, [])).toBe(UPPER)
+  })
+  it.each([
+    [UPPER, LOWER],
+    [LOWER, FULL],
+    [FULL, UPPER],
+  ])('après %o -> %o', (fait, suivant) => {
+    expect(programmeSuggere(TOUS, [S(fait.id, 100)])).toBe(suivant)
+  })
+  it('se base sur la séance la plus récente (debut), pas sur l\'ordre de la liste', () => {
+    const seances = [S(LOWER.id, 300), S(UPPER.id, 100), S(FULL.id, 200)]
+    expect(programmeSuggere(TOUS, seances)).toBe(FULL)
+  })
+  it('ignore les séances bonus, perso, libres et les programmes inconnus', () => {
+    const seances = [S(UPPER.id, 100), S(BRAS.id, 200), S(PERSO.id, 300), S(null, 400), S('prog-supprime', 500)]
+    expect(programmeSuggere(TOUS, seances)).toBe(LOWER)
+  })
+  it('un entraînement perso passé en "principal" entre dans la rotation', () => {
+    const perso = { ...PERSO, categorie: 'principal' }
+    expect(programmeSuggere([UPPER, LOWER, FULL, perso], [S(FULL.id, 1)])).toBe(perso)
+    expect(programmeSuggere([UPPER, LOWER, FULL, perso], [S(perso.id, 1)])).toBe(UPPER)
+  })
+  it('sans programme principal : le premier de la liste, sinon null', () => {
+    expect(programmeSuggere([BRAS, PERSO], [])).toBe(BRAS)
+    expect(programmeSuggere([], [])).toBeNull()
+  })
+  it('ne modifie pas le tableau des séances reçu', () => {
+    const seances = [S(UPPER.id, 100), S(LOWER.id, 300)]
+    const copie = [...seances]
+    programmeSuggere(TOUS, seances)
+    expect(seances).toEqual(copie)
+  })
+})
+
+async function serie(id, seanceId, exerciceId, numero, poidsKg, reps, faiteA, extra = {}) {
+  await db.series.put({ id, seanceId, exerciceId, numero, poidsKg, reps, dureeS: null, faiteA, updatedAt: 1, dirty: 0, deleted: 0, ...extra })
+}
+
+describe('valeursProposees', () => {
+  const ligne = { exerciceId: 'squat', seriesCibles: 3, repsCibles: '6-10', reposSecondes: 180 }
+
+  it('sans historique : 0 kg et le bas de la fourchette', async () => {
+    expect(await valeursProposees('squat', 'auj', 1, ligne, 'charge')).toEqual({ poidsKg: 0, reps: 6, dureeS: 6 })
+    expect(await valeursProposees('gainage', 'auj', 1, { repsCibles: '30-60 s' }, 'duree')).toMatchObject({ dureeS: 30 })
+    expect(await valeursProposees('x', 'auj', 1, undefined, 'charge')).toEqual({ poidsKg: 0, reps: 10, dureeS: 30 })
+    expect(await valeursProposees('x', 'auj', 1, { repsCibles: 'max' }, 'charge')).toEqual({ poidsKg: 0, reps: 10, dureeS: 30 })
+  })
+
+  it('reprend la dernière série faite aujourd\'hui', async () => {
+    await serie('a1', 'auj', 'squat', 1, 80, 8, 1000)
+    await serie('a2', 'auj', 'squat', 2, 82.5, 7, 2000)
+    await serie('old', 'hier', 'squat', 1, 200, 10, 500)
+    expect(await valeursProposees('squat', 'auj', 3, ligne, 'charge')).toEqual({ poidsKg: 82.5, reps: 7, dureeS: 30 })
+  })
+
+  it('propose +2,5 kg quand le haut de la fourchette est atteint partout la dernière fois', async () => {
+    for (let i = 1; i <= 3; i++) await serie(`h${i}`, 'hier', 'squat', i, 80, 10, 1000 + i)
+    const v = await valeursProposees('squat', 'auj', 1, ligne, 'charge')
+    expect(v).toMatchObject({ poidsKg: 82.5, reps: 6, dureeS: 30 })
+    expect(v.suggestion).toEqual({ poidsKg: 82.5, reps: 6, pas: 2.5, haut: 10 })
+  })
+
+  it('sinon reprend la série du même numéro de la dernière séance', async () => {
+    await serie('h1', 'hier', 'squat', 1, 80, 10, 1001)
+    await serie('h2', 'hier', 'squat', 2, 77.5, 9, 1002)
+    await serie('h3', 'hier', 'squat', 3, 75, 8, 1003)
+    expect(await valeursProposees('squat', 'auj', 2, ligne, 'charge')).toEqual({ poidsKg: 77.5, reps: 9, dureeS: 30 })
+    // Numéro absent la dernière fois : la dernière série faite.
+    expect(await valeursProposees('squat', 'auj', 5, ligne, 'charge')).toEqual({ poidsKg: 75, reps: 8, dureeS: 30 })
+  })
+
+  it('ne regarde que la séance précédente (pas une plus ancienne)', async () => {
+    for (let i = 1; i <= 3; i++) await serie(`v${i}`, 'vieille', 'squat', i, 60, 10, 100 + i)
+    await serie('h1', 'hier', 'squat', 1, 70, 6, 1001)
+    const v = await valeursProposees('squat', 'auj', 1, ligne, 'charge')
+    expect(v.suggestion).toBeUndefined()
+    expect(v.poidsKg).toBe(70)
+  })
+
+  it('ignore les séries supprimées', async () => {
+    for (let i = 1; i <= 3; i++) await serie(`h${i}`, 'hier', 'squat', i, 80, 10, 1000 + i)
+    await serie('a1', 'auj', 'squat', 1, 300, 1, 5000, { deleted: 1 })
+    await serie('h4', 'plus-recente', 'squat', 1, 999, 1, 9000, { deleted: 1 })
+    expect(await valeursProposees('squat', 'auj', 1, ligne, 'charge')).toMatchObject({ poidsKg: 82.5 })
+  })
+
+  it('exercice en durée : reprend la durée précédente, jamais de +2,5 kg', async () => {
+    for (let i = 1; i <= 3; i++) await db.series.put({ id: `g${i}`, seanceId: 'hier', exerciceId: 'gainage', numero: i, poidsKg: null, reps: null, dureeS: 60, faiteA: i, updatedAt: 1, dirty: 0, deleted: 0 })
+    const v = await valeursProposees('gainage', 'auj', 1, { seriesCibles: 3, repsCibles: '30-60 s' }, 'duree')
+    expect(v).toEqual({ poidsKg: 0, reps: 0, dureeS: 60 })
+  })
+
+  it('poids du corps sans lest : pas de suggestion de charge', async () => {
+    for (let i = 1; i <= 3; i++) await serie(`t${i}`, 'hier', 'tractions', i, 0, 10, i)
+    const v = await valeursProposees('tractions', 'auj', 1, ligne, 'corps')
+    expect(v.suggestion).toBeUndefined()
+    expect(v).toMatchObject({ poidsKg: 0, reps: 10 })
+  })
+})
+
+describe('derniereFois', () => {
+  it('null sans historique', async () => {
+    expect(await derniereFois('squat', 'auj')).toBeNull()
+  })
+  it('séries de la dernière autre séance, triées par numéro', async () => {
+    await serie('h2', 'hier', 'squat', 2, 80, 8, 1002)
+    await serie('h1', 'hier', 'squat', 1, 80, 10, 1001)
+    await serie('v1', 'vieille', 'squat', 1, 60, 10, 10)
+    await serie('a1', 'auj', 'squat', 1, 90, 5, 5000)
+    const r = await derniereFois('squat', 'auj')
+    expect(r.map((x) => x.id)).toEqual(['h1', 'h2'])
+  })
+})
+
+describe('séance active (localStorage)', () => {
+  it('lecture robuste : rien ou JSON abîmé -> null', () => {
+    expect(lireSeanceActive()).toBeNull()
+    localStorage.setItem('seanceActive', '{pas du json')
+    expect(lireSeanceActive()).toBeNull()
+  })
+  it('écrire puis effacer, avec l\'événement "seance-active"', () => {
+    const ecoute = vi.fn()
+    window.addEventListener('seance-active', ecoute)
+    ecrireSeanceActive({ seanceId: 'x', index: 2, plan: [] })
+    expect(lireSeanceActive()).toEqual({ seanceId: 'x', index: 2, plan: [] })
+    ecrireSeanceActive(null)
+    expect(lireSeanceActive()).toBeNull()
+    expect(localStorage.getItem('seanceActive')).toBeNull()
+    expect(ecoute).toHaveBeenCalledTimes(2)
+    window.removeEventListener('seance-active', ecoute)
+  })
+})
+
+describe('demarrerSeance / terminerSeance', () => {
+  async function programmeTest() {
+    await enregistrer('programmes', { id: 'p1', nom: 'Upper body', categorie: 'principal', ordre: 1, duree: '' })
+    await enregistrer('lignes', { id: 'l3', programmeId: 'p1', exerciceId: 'c', ordre: 3, seriesCibles: 2, repsCibles: '15', reposSecondes: 60 })
+    await enregistrer('lignes', { id: 'l1', programmeId: 'p1', exerciceId: 'a', ordre: 1, seriesCibles: 4, repsCibles: '6-10', reposSecondes: 150 })
+    await enregistrer('lignes', { id: 'l2', programmeId: 'p1', exerciceId: 'b', ordre: 2, seriesCibles: 3, repsCibles: '8-10', reposSecondes: 120 })
+    await db.lignes.put({ id: 'l9', programmeId: 'p1', exerciceId: 'supprime', ordre: 0, seriesCibles: 3, repsCibles: '8', reposSecondes: 60, updatedAt: 1, dirty: 1, deleted: 1 })
+    await enregistrer('lignes', { id: 'autre', programmeId: 'p2', exerciceId: 'z', ordre: 1, seriesCibles: 3, repsCibles: '8', reposSecondes: 60 })
+  }
+
+  it('démarre une séance du programme : séance enregistrée + plan dans l\'ordre, sans lignes supprimées', async () => {
+    await programmeTest()
+    const avant = Date.now()
+    const id = await demarrerSeance('p1')
+    const s = await db.seances.get(id)
+    expect(s).toMatchObject({ id, date: dateDuJour(), programmeId: 'p1', nomProgramme: 'Upper body', fin: null, note: '', dirty: 1, deleted: 0 })
+    expect(s.debut).toBeGreaterThanOrEqual(avant)
+    expect(lireSeanceActive()).toEqual({
+      seanceId: id,
+      index: 0,
+      plan: [
+        { exerciceId: 'a', seriesCibles: 4, repsCibles: '6-10', reposSecondes: 150 },
+        { exerciceId: 'b', seriesCibles: 3, repsCibles: '8-10', reposSecondes: 120 },
+        { exerciceId: 'c', seriesCibles: 2, repsCibles: '15', reposSecondes: 60 },
+      ],
+    })
+    expect(synchroBientot).toHaveBeenCalled()
+  })
+
+  it('séance libre (sans programme)', async () => {
+    const id = await demarrerSeance(null)
+    expect(await db.seances.get(id)).toMatchObject({ programmeId: null, nomProgramme: 'Séance libre' })
+    expect(lireSeanceActive().plan).toEqual([])
+  })
+
+  it('terminer sans séance active -> null', async () => {
+    expect(await terminerSeance()).toBeNull()
+  })
+
+  it('terminer avec 0 série : la séance est supprimée (douce) et rien n\'est renvoyé', async () => {
+    await programmeTest()
+    const id = await demarrerSeance('p1')
+    synchroBientot.mockClear()
+    expect(await terminerSeance()).toBeNull()
+    const s = await db.seances.get(id)
+    expect(s).toMatchObject({ deleted: 1, dirty: 1, fin: null })
+    expect(lireSeanceActive()).toBeNull()
+    expect(synchroBientot).toHaveBeenCalled()
+  })
+
+  it('terminer avec seulement des séries supprimées compte comme 0 série', async () => {
+    const id = await demarrerSeance(null)
+    await serie('x1', id, 'squat', 1, 80, 8, Date.now(), { deleted: 1 })
+    expect(await terminerSeance()).toBeNull()
+    expect((await db.seances.get(id)).deleted).toBe(1)
+  })
+
+  it('terminer avec des séries : heure de fin enregistrée et id renvoyé', async () => {
+    await programmeTest()
+    const id = await demarrerSeance('p1')
+    await serie('x1', id, 'a', 1, 80, 8, Date.now())
+    const avant = Date.now()
+    expect(await terminerSeance()).toBe(id)
+    const s = await db.seances.get(id)
+    expect(s.deleted).toBe(0)
+    expect(s.dirty).toBe(1)
+    expect(s.fin).toBeGreaterThanOrEqual(avant)
+    expect(lireSeanceActive()).toBeNull()
+  })
+
+  it('séance active qui pointe vers une séance disparue : on nettoie sans planter', async () => {
+    ecrireSeanceActive({ seanceId: 'nexiste-pas', index: 0, plan: [] })
+    expect(await terminerSeance()).toBeNull()
+    expect(lireSeanceActive()).toBeNull()
+    expect(await db.seances.count()).toBe(0)
+  })
+})
