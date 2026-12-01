@@ -1,5 +1,6 @@
 import { createContext, useCallback, useContext, useEffect, useRef, useState } from 'react'
 import { programmerNotifRepos, decalerNotifRepos, annulerNotifRepos } from './push'
+import { debloquerSon, jouer } from './sons'
 
 // Minuteur de repos basé sur l'heure de fin (pas sur un compteur) :
 // il reste juste même si iOS met l'appli en pause.
@@ -7,33 +8,8 @@ import { programmerNotifRepos, decalerNotifRepos, annulerNotifRepos } from './pu
 const Ctx = createContext(null)
 const CLE = 'minuteurRepos'
 
-let audio = null
-// iOS : le son doit être "débloqué" pendant un appui de l'utilisateur.
-export function debloquerSon() {
-  try {
-    audio = audio || new (window.AudioContext || window.webkitAudioContext)()
-    if (audio.state === 'suspended') audio.resume()
-  } catch { /* pas de son, tant pis */ }
-}
-
-function bip() {
-  try {
-    if (!audio) return
-    const t0 = audio.currentTime
-    for (let i = 0; i < 3; i++) {
-      const o = audio.createOscillator()
-      const g = audio.createGain()
-      o.frequency.value = 880
-      g.gain.setValueAtTime(0.0001, t0 + i * 0.35)
-      g.gain.exponentialRampToValueAtTime(0.4, t0 + i * 0.35 + 0.02)
-      g.gain.exponentialRampToValueAtTime(0.0001, t0 + i * 0.35 + 0.25)
-      o.connect(g).connect(audio.destination)
-      o.start(t0 + i * 0.35)
-      o.stop(t0 + i * 0.35 + 0.3)
-    }
-    navigator.vibrate?.([200, 100, 200])
-  } catch { /* ignore */ }
-}
+// Le son vit dans sons.js ; réexporté ici pour les écrans qui l'importaient déjà.
+export { debloquerSon }
 
 function lire() {
   try { return JSON.parse(localStorage.getItem(CLE)) } catch { return null }
@@ -56,19 +32,27 @@ export function MinuteurProvider({ children }) {
   }, [etat])
 
   const restantMs = etat ? Math.max(0, etat.fin - maintenant) : 0
+  const tic = useRef(null)
 
   useEffect(() => {
-    if (!etat) { sonne.current = false; return }
+    if (!etat) { sonne.current = false; tic.current = null; return }
+    const visible = document.visibilityState === 'visible'
     if (restantMs === 0 && !sonne.current) {
       sonne.current = true
-      if (document.visibilityState === 'visible') bip()
+      if (visible) jouer('go')
     }
     if (restantMs > 0) sonne.current = false
+    // Petit tic pendant les 3 dernières secondes.
+    const s = Math.ceil(restantMs / 1000)
+    if (s >= 1 && s <= 3 && tic.current !== s) {
+      tic.current = s
+      if (visible) jouer('compte')
+    }
   }, [etat, restantMs])
 
-  const demarrer = useCallback((secondes, prochaine) => {
+  const demarrer = useCallback((secondes, prochaine, extra = {}) => {
     const fin = Date.now() + secondes * 1000
-    setEtat({ fin, total: secondes, prochaine })
+    setEtat({ fin, total: secondes, prochaine, record: Boolean(extra.record) })
     setMaintenant(Date.now())
     programmerNotifRepos(fin, prochaine ? `À toi : ${prochaine}` : 'Prochaine série !').catch(() => {})
   }, [])
@@ -88,7 +72,7 @@ export function MinuteurProvider({ children }) {
   }, [])
 
   return (
-    <Ctx.Provider value={{ actif: Boolean(etat), restantMs, total: etat?.total ?? 0, prochaine: etat?.prochaine, demarrer, ajuster, arreter }}>
+    <Ctx.Provider value={{ actif: Boolean(etat), restantMs, total: etat?.total ?? 0, prochaine: etat?.prochaine, record: Boolean(etat?.record), demarrer, ajuster, arreter }}>
       {children}
     </Ctx.Provider>
   )

@@ -14,7 +14,7 @@ export const PLANNINGS = {
     semaine: 'Lun. Haut A · Mar. Bas A · Jeu. Haut B · Ven. Bas B',
     conseil: 'Ectomorphe en prise de muscle : charges qui montent chaque semaine, 2 à 3 min de repos sur les gros exercices, peu de cardio, et mange tes 3 300 kcal même les jours sans salle.',
     objectifPoids: { min: 0.5, max: 1 }, // prise de muscle (kg par mois)
-    bonus: ['prog-bonus-bras', 'prog-bonus-abdos'],
+    bonus: [], // ses propres bonus bras et abdos (planning v4)
     recommande: true,
     pour: 'kader',
     etiquette: 'Physique en V · 4 jours',
@@ -53,6 +53,18 @@ export const PLANNINGS = {
     bonus: ['kley-bonus'],
     pour: 'morgane',
     etiquette: 'Débutante · haltères seulement',
+  },
+  morgane4: {
+    id: 'morgane4',
+    nom: 'Morgane 4 jours',
+    jours: 4,
+    resume: 'Pour une silhouette tonique et harmonieuse : le bas du corps revient à chaque séance, les épaules et le dos sont dessinés pour une belle posture, avec du gainage. Seulement des haltères, le tapis et ton poids du corps : tu peux commencer dès maintenant.',
+    semaine: 'Lun. Séance 1 · Mar. Séance 2 · Jeu. Séance 3 · Sam. Séance 4',
+    conseil: 'Haltères légers au début (2 à 6 kg) et un mouvement bien contrôlé. Quand tu fais le haut de la fourchette sur toutes les séries, prends 1 à 2 kg de plus. Pas le temps de faire 4 séances ? Fais les séances 1, 2 et 3. Mange à ta faim avec des protéines à chaque repas (onglet Nutrition) : pas de régime.',
+    objectifPoids: null,
+    bonus: [],
+    pour: 'morgane',
+    etiquette: 'Débutante · haltères · 4 jours',
   },
   ppl: {
     id: 'ppl',
@@ -159,6 +171,18 @@ const EX = {
   dips: ['Dips (barres parallèles)', 'Pecs / triceps', 'corps'],
   'pompes-declinees': ['Pompes pieds surélevés (haut des pecs)', 'Pecs', 'corps'],
   'pompes-serrees': ['Pompes serrées (triceps)', 'Triceps', 'corps'],
+  // Ajoutés pour Morgane 4 jours (haltères et poids du corps)
+  'abduction-sol': ['Abduction couchée sur le côté', 'Fessiers', 'corps'],
+  'kickback-sol': ['Kickback à quatre pattes', 'Fessiers', 'corps'],
+  'frog-pump': ['Pont fessier pieds joints (frog pump)', 'Fessiers', 'corps'],
+  'fentes-laterales': ['Fentes latérales haltère', 'Fessiers', 'charge'],
+  'oiseau-halteres': ['Oiseau haltères (arrière d’épaule)', 'Épaules', 'charge'],
+  'pullover-sol': ['Pull-over haltère au sol', 'Dos', 'charge'],
+  // Ajoutés pour les bonus du V-Taper (poids libres et poulie, aucune machine)
+  'barre-front': ['Barre au front (EZ)', 'Triceps', 'charge'],
+  'curl-poulie': ['Curl à la poulie basse', 'Biceps', 'charge'],
+  'crunch-leste': ['Crunch lesté (disque ou haltère)', 'Abdos', 'charge'],
+  pallof: ['Pallof press à la poulie', 'Abdos', 'charge'],
 }
 
 // [idExercice, séries, reps visées, repos en secondes]
@@ -212,6 +236,27 @@ const PROGS = [
       ['mollets-debout', 3, '12-15', 60],
       ['roue-abdos', 3, '8-12', 60],
       ['gainage', 3, '45-60 s', 60],
+    ],
+  },
+
+  {
+    id: 'v4-bonus-bras', nom: 'Bonus bras', planning: 'v4', categorie: 'bonus', ordre: 5, duree: '≈ 40 min',
+    lignes: [
+      ['curl-ez', 3, '8-10', 75],
+      ['barre-front', 3, '8-12', 75],
+      ['curl-incline', 3, '10-12', 60],
+      ['ext-tri-tete', 3, '10-12', 60],
+      ['curl-poulie', 2, '12-15', 45],
+      ['ext-tri-poulie', 2, '12-15', 45],
+    ],
+  },
+  {
+    id: 'v4-bonus-abdos', nom: 'Bonus abdos', planning: 'v4', categorie: 'bonus', ordre: 6, duree: '≈ 20 min',
+    lignes: [
+      ['crunch-poulie', 4, '12-15', 60],
+      ['crunch-leste', 3, '15-20', 45],
+      ['pallof', 3, '12 / côté', 45],
+      ['releves-jambes', 3, '10-15', 60],
     ],
   },
 
@@ -369,6 +414,59 @@ const PROGS = [
     ],
   },
 
+  // ---------- Morgane 4 jours : haltères, tapis, poids du corps ----------
+  {
+    id: 'morgane4-1', nom: 'Séance 1', planning: 'morgane4', categorie: 'principal', ordre: 71, duree: '≈ 50 min',
+    lignes: [
+      ['tapis-marche', 1, '6 min', 30],
+      ['pont-fessier-haltere', 4, '10-15', 90],
+      ['sdt-roumain-halteres', 3, '10-12', 90],
+      ['fentes-arriere', 3, '10 / jambe', 90],
+      ['abduction-sol', 3, '15 / côté', 45],
+      ['frog-pump', 2, '20-30', 45],
+      ['dead-bug', 3, '8 / côté', 45],
+    ],
+  },
+  {
+    id: 'morgane4-2', nom: 'Séance 2', planning: 'morgane4', categorie: 'principal', ordre: 72, duree: '≈ 55 min',
+    lignes: [
+      ['tapis-marche', 1, '6 min', 30],
+      ['elev-lat-halteres', 3, '12-15', 60],
+      ['rowing-penche-halteres', 3, '10-12', 90],
+      ['dev-epaules-halteres', 3, '10-12', 90],
+      ['pompes-inclinees', 3, '6-10', 75],
+      ['oiseau-halteres', 3, '12-15', 60],
+      ['pullover-sol', 2, '12', 60],
+      ['frog-pump', 2, '20-30', 45],
+      ['gainage-lat', 2, '20 s / côté', 45],
+    ],
+  },
+  {
+    id: 'morgane4-3', nom: 'Séance 3', planning: 'morgane4', categorie: 'principal', ordre: 73, duree: '≈ 50 min',
+    lignes: [
+      ['tapis-marche', 1, '6 min', 30],
+      ['squat-gobelet', 3, '10-12', 90],
+      ['pont-fessier-1j', 3, '10-12 / jambe', 75],
+      ['fentes-laterales', 3, '8-10 / côté', 75],
+      ['squat-sumo-haltere', 3, '12-15', 75],
+      ['kickback-sol', 3, '15 / jambe', 45],
+      ['gainage', 3, '20-40 s', 45],
+    ],
+  },
+  {
+    id: 'morgane4-4', nom: 'Séance 4', planning: 'morgane4', categorie: 'principal', ordre: 74, duree: '≈ 55 min',
+    lignes: [
+      ['tapis-marche', 1, '6 min', 30],
+      ['pont-fessier-haltere', 3, '12-15', 75],
+      ['rowing-un-bras', 3, '10-12 / bras', 75],
+      ['sdt-roumain-halteres', 3, '12', 90],
+      ['elev-lat-halteres', 3, '15', 45],
+      ['pompes-negatives', 3, '3-5', 90],
+      ['abduction-sol', 2, '20 / côté', 45],
+      ['tapis-cardio', 1, '15 min', 0],
+    ],
+  },
+
   // ---------- Push Pull Legs ----------
   {
     id: 'ppl-push', nom: 'Push — Haut des pecs, épaules, triceps', planning: 'ppl', categorie: 'principal', ordre: 41, duree: '≈ 80 min',
@@ -474,7 +572,7 @@ const PROGS = [
   },
 ]
 
-const VERSION_PROGRAMMES = 4
+const VERSION_PROGRAMMES = 5 // v5 : Morgane 4 jours, bonus bras et abdos du V-Taper
 
 // Programmes revus dans une version : ils remplacent l'ancienne version installée,
 // seulement si tu n'y as jamais touché.

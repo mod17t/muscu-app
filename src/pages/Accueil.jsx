@@ -4,7 +4,7 @@ import { useLiveQuery } from 'dexie-react-hooks'
 import { db, vivants, dateDuJour } from '../lib/db'
 import { demarrerSeance, lireSeanceActive, programmeSuggere } from '../lib/seanceActive'
 import { statutDuJour, joursDeLaSemaine, dateLisible } from '../lib/stats'
-import { Page, Carte, IcoPlay, IcoReglages } from '../components/ui'
+import { Page, Carte, IcoPlay, IcoReglages, IcoInfo } from '../components/ui'
 import ChoixPlanning from '../components/ChoixPlanning'
 import { PLANNINGS, lirePlanningActif, choisirPlanning, programmeDuPlanning } from '../lib/programmeDefaut'
 
@@ -99,7 +99,7 @@ export default function Accueil() {
             )}
           </div>
           <p className="text-sm text-doux">{planning.nom} · {lignesSuggere.length} exercices{suggere.duree ? ` · ${suggere.duree}` : ''}</p>
-          <p className="text-sm text-clair leading-relaxed">{lignesSuggere.map((l) => nomsExos.get(l.exerciceId)).filter(Boolean).join(', ')}</p>
+          <ApercuExercices noms={lignesSuggere.map((l) => nomsExos.get(l.exerciceId)).filter(Boolean)} />
           <button type="button" onClick={() => lancer(suggere.id)} className="h-16 rounded-2xl bg-accent text-[#141414] text-lg font-semibold flex items-center justify-center gap-2.5">
             <IcoPlay taille={22} />Démarrer la séance
           </button>
@@ -107,7 +107,8 @@ export default function Accueil() {
         </Carte>
       ) : null}
 
-      {planning.conseil && <p className="mt-3 text-[13px] text-doux leading-relaxed">{planning.conseil}</p>}
+      {!active && !seances.some((x) => x.fin) && <PremiersPas />}
+      {planning.conseil && <Conseil texte={planning.conseil} />}
 
       <section className="mt-6">
         <div className="flex items-baseline justify-between mb-2.5">
@@ -162,4 +163,55 @@ export default function Accueil() {
 function useNomsExercices() {
   const exos = useLiveQuery(() => db.exercices.toArray(), []) ?? []
   return new Map(exos.map((e) => [e.id, e.nom]))
+}
+
+// Les premiers exercices en pastilles (plus lisible qu'une longue phrase).
+function ApercuExercices({ noms }) {
+  const visibles = noms.slice(0, 4)
+  const reste = noms.length - visibles.length
+  return (
+    <div className="flex flex-wrap gap-1.5">
+      {visibles.map((n) => (
+        <span key={n} className="h-7 px-2.5 rounded-lg bg-carte2 text-[12px] font-medium leading-7 text-clair truncate max-w-full">{n.replace(/\s*\(.*?\)/g, '')}</span>
+      ))}
+      {reste > 0 && <span className="h-7 px-2.5 rounded-lg bg-carte2 text-[12px] font-semibold leading-7 text-doux">+{reste}</span>}
+    </div>
+  )
+}
+
+// Tant qu'aucune séance n'est terminée : comment ça marche, en 3 étapes.
+function PremiersPas() {
+  const etapes = [
+    ['Démarre', 'Touche « Démarrer la séance » : l’appli te montre l’exercice et la charge à mettre.'],
+    ['Valide', 'Après chaque série, touche « Valider la série ». Le repos se lance tout seul.'],
+    ['Termine', 'À la fin, touche « Terminer » : tout est enregistré, ta présence aussi.'],
+  ]
+  return (
+    <section className="mt-4 bg-carte rounded-2xl p-4">
+      <h2 className="font-semibold mb-3">Comment ça marche</h2>
+      <ol className="flex flex-col gap-3">
+        {etapes.map(([titre, texte], i) => (
+          <li key={titre} className="flex gap-3">
+            <span className="w-7 h-7 shrink-0 rounded-full bg-accent text-[#141414] text-[13px] font-bold flex items-center justify-center">{i + 1}</span>
+            <span className="text-sm leading-snug"><strong className="font-semibold">{titre}.</strong> <span className="text-clair">{texte}</span></span>
+          </li>
+        ))}
+      </ol>
+    </section>
+  )
+}
+
+// Conseil du planning : 2 lignes, à déplier si on veut tout lire.
+function Conseil({ texte }) {
+  const [ouvert, setOuvert] = useState(false)
+  return (
+    <button type="button" onClick={() => setOuvert(!ouvert)} aria-expanded={ouvert}
+      className="mt-3 w-full text-left flex gap-2.5 rounded-2xl bg-carte/60 border border-carte2 px-3.5 py-3">
+      <IcoInfo taille={18} className="text-accent shrink-0 mt-0.5" />
+      <span className="flex-1 min-w-0">
+        <span className={`block text-[13px] text-clair leading-relaxed ${ouvert ? '' : 'line-clamp-2'}`}>{texte}</span>
+        <span className="block text-[12px] font-semibold text-accent mt-1">{ouvert ? 'Réduire' : 'Lire le conseil'}</span>
+      </span>
+    </button>
+  )
 }

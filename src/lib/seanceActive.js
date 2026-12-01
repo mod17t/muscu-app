@@ -1,6 +1,6 @@
 import { db, enregistrer, supprimer, nouvelId, dateDuJour, vivants } from './db'
 import { synchroBientot } from './sync'
-import { suggestionCharge } from './stats'
+import { suggestionCharge, valeurRecord } from './stats'
 
 // La séance en cours (plan + exercice affiché) est gardée dans localStorage
 // pour pouvoir fermer l'appli et la reprendre.
@@ -64,6 +64,15 @@ const premierNombre = (t, defaut) => {
   return m ? Number(m[0]) : defaut
 }
 
+// Nouveau record : la série bat toutes les précédentes de cet exercice (séances
+// d'avant et séries déjà faites aujourd'hui). Pas de « record » la toute première fois.
+export async function estUnRecord(exerciceId, seanceId, serie) {
+  const toutes = vivants(await db.series.where('exerciceId').equals(exerciceId).toArray())
+  if (!toutes.some((s) => s.seanceId !== seanceId)) return false
+  const v = valeurRecord(serie)
+  return v > 0 && v > Math.max(0, ...toutes.map(valeurRecord))
+}
+
 // Durée visée en secondes : « 30-45 s » → 30, « 8 min » → 480.
 export function dureeCible(texte, defaut = 30) {
   const n = premierNombre(texte, null)
@@ -79,18 +88,30 @@ export async function valeursProposees(exerciceId, seanceId, numero, ligne, type
   const aujourdhui = toutes.filter((s) => s.seanceId === seanceId).sort((a, b) => b.faiteA - a.faiteA)
   if (aujourdhui.length) {
     const d = aujourdhui[0]
-    return { poidsKg: d.poidsKg ?? 0, reps: d.reps ?? 0, dureeS: d.dureeS ?? 30 }
+    return { poidsKg: d.poidsKg ?? 0, reps: d.reps ?? 0, dureeS: d.dureeS ?? 30, source: { type: 'aujourdhui' } }
   }
   const avant = toutes.filter((s) => s.seanceId !== seanceId).sort((a, b) => b.faiteA - a.faiteA)
   if (avant.length) {
     const derniereSeance = avant[0].seanceId
-    const memeSeance = avant.filter((s) => s.seanceId === derniereSeance)
+    const memeSeance = avant.filter((s) => s.seanceId === derniereSeance).sort((a, b) => a.numero - b.numero)
+    const date = dateDuJour(new Date(avant[0].faiteA))
     const suggestion = suggestionCharge(memeSeance, ligne, type)
-    if (suggestion) return { poidsKg: suggestion.poidsKg, reps: suggestion.reps, dureeS: 30, suggestion }
-    const d = memeSeance.find((s) => s.numero === numero) ?? memeSeance[0]
-    return { poidsKg: d.poidsKg ?? 0, reps: d.reps ?? 0, dureeS: d.dureeS ?? 30 }
+    if (suggestion) {
+      return { poidsKg: suggestion.poidsKg, reps: suggestion.reps, dureeS: 30, suggestion, source: { type: 'progression', date } }
+    }
+    // Même numéro de série que la dernière fois, sinon la dernière série faite ce jour-là.
+    const d = memeSeance.find((s) => s.numero === numero) ?? memeSeance[memeSeance.length - 1]
+    return { poidsKg: d.poidsKg ?? 0, reps: d.reps ?? 0, dureeS: d.dureeS ?? 30, source: { type: 'derniere', date } }
   }
-  return { poidsKg: 0, reps: premierNombre(ligne?.repsCibles, 10), dureeS: dureeCible(ligne?.repsCibles) }
+  return { poidsKg: 0, reps: premierNombre(ligne?.repsCibles, 10), dureeS: dureeCible(ligne?.repsCibles), source: { type: 'aucune' } }
+}
+
+// Charges déjà utilisées sur cet exercice (les plus récentes d'abord), pour les choisir d'un appui.
+export async function chargesRecentes(exerciceId, max = 4) {
+  const series = vivants(await db.series.where('exerciceId').equals(exerciceId).toArray())
+    .filter((s) => s.poidsKg > 0)
+    .sort((a, b) => b.faiteA - a.faiteA)
+  return [...new Set(series.map((s) => s.poidsKg))].slice(0, max).sort((a, b) => a - b)
 }
 
 // "Dernière fois" : résumé de la dernière séance pour cet exercice.

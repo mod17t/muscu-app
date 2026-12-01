@@ -3,6 +3,10 @@ import { dateDuJour } from './db'
 // 1RM estimé (formule d'Epley). Seulement pour des séries "lourdes" (≤ 12 reps) pour rester fiable.
 export const unRM = (poids, reps) => (poids > 0 && reps > 0 && reps <= 12 ? poids * (1 + reps / 30) : 0)
 
+// Valeur d'une série pour comparer les records d'un même exercice : 1RM estimé
+// (ou la charge au-delà de 12 reps), puis les répétitions (poids du corps), puis la durée.
+export const valeurRecord = (s) => (unRM(s.poidsKg, s.reps) || s.poidsKg || 0) * 1000 + (s.reps ?? 0) + (s.dureeS ?? 0) / 1000
+
 export const arrondi = (n, pas = 0.5) => Math.round(n / pas) * pas
 
 export function formatKg(n) {

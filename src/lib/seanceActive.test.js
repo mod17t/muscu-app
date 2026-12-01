@@ -18,7 +18,7 @@ vi.mock('./sync', () => ({ synchroBientot: (...a) => synchroBientot(...a) }))
 const { db, enregistrer, dateDuJour } = await import('./db')
 const {
   programmeSuggere, valeursProposees, demarrerSeance, terminerSeance,
-  lireSeanceActive, ecrireSeanceActive, derniereFois,
+  lireSeanceActive, ecrireSeanceActive, derniereFois, chargesRecentes,
 } = await import('./seanceActive')
 
 beforeEach(async () => {
@@ -109,17 +109,17 @@ describe('valeursProposees', () => {
   const ligne = { exerciceId: 'squat', seriesCibles: 3, repsCibles: '6-10', reposSecondes: 180 }
 
   it('sans historique : 0 kg et le bas de la fourchette', async () => {
-    expect(await valeursProposees('squat', 'auj', 1, ligne, 'charge')).toEqual({ poidsKg: 0, reps: 6, dureeS: 6 })
+    expect(await valeursProposees('squat', 'auj', 1, ligne, 'charge')).toEqual({ poidsKg: 0, reps: 6, dureeS: 6, source: { type: 'aucune' } })
     expect(await valeursProposees('gainage', 'auj', 1, { repsCibles: '30-60 s' }, 'duree')).toMatchObject({ dureeS: 30 })
-    expect(await valeursProposees('x', 'auj', 1, undefined, 'charge')).toEqual({ poidsKg: 0, reps: 10, dureeS: 30 })
-    expect(await valeursProposees('x', 'auj', 1, { repsCibles: 'max' }, 'charge')).toEqual({ poidsKg: 0, reps: 10, dureeS: 30 })
+    expect(await valeursProposees('x', 'auj', 1, undefined, 'charge')).toMatchObject({ poidsKg: 0, reps: 10, dureeS: 30 })
+    expect(await valeursProposees('x', 'auj', 1, { repsCibles: 'max' }, 'charge')).toMatchObject({ poidsKg: 0, reps: 10, dureeS: 30 })
   })
 
   it('reprend la dernière série faite aujourd\'hui', async () => {
     await serie('a1', 'auj', 'squat', 1, 80, 8, 1000)
     await serie('a2', 'auj', 'squat', 2, 82.5, 7, 2000)
     await serie('old', 'hier', 'squat', 1, 200, 10, 500)
-    expect(await valeursProposees('squat', 'auj', 3, ligne, 'charge')).toEqual({ poidsKg: 82.5, reps: 7, dureeS: 30 })
+    expect(await valeursProposees('squat', 'auj', 3, ligne, 'charge')).toEqual({ poidsKg: 82.5, reps: 7, dureeS: 30, source: { type: 'aujourdhui' } })
   })
 
   it('propose +2,5 kg quand le haut de la fourchette est atteint partout la dernière fois', async () => {
@@ -133,9 +133,24 @@ describe('valeursProposees', () => {
     await serie('h1', 'hier', 'squat', 1, 80, 10, 1001)
     await serie('h2', 'hier', 'squat', 2, 77.5, 9, 1002)
     await serie('h3', 'hier', 'squat', 3, 75, 8, 1003)
-    expect(await valeursProposees('squat', 'auj', 2, ligne, 'charge')).toEqual({ poidsKg: 77.5, reps: 9, dureeS: 30 })
-    // Numéro absent la dernière fois : la dernière série faite.
-    expect(await valeursProposees('squat', 'auj', 5, ligne, 'charge')).toEqual({ poidsKg: 75, reps: 8, dureeS: 30 })
+    const date = dateDuJour(new Date(1003))
+    expect(await valeursProposees('squat', 'auj', 2, ligne, 'charge')).toEqual({ poidsKg: 77.5, reps: 9, dureeS: 30, source: { type: 'derniere', date } })
+    // Numéro absent la dernière fois : la dernière série faite (même si elles sont enregistrées dans le désordre).
+    expect(await valeursProposees('squat', 'auj', 5, ligne, 'charge')).toMatchObject({ poidsKg: 75, reps: 8 })
+    await serie('h0', 'hier', 'squat', 4, 72.5, 8, 999)
+    expect(await valeursProposees('squat', 'auj', 6, ligne, 'charge')).toMatchObject({ poidsKg: 72.5, reps: 8 })
+  })
+
+  it('charges déjà utilisées : les plus récentes, sans doublon ni zéro, triées', async () => {
+    await serie('v1', 'vieille', 'squat', 1, 60, 10, 100)
+    await serie('h1', 'hier', 'squat', 1, 80, 10, 1001)
+    await serie('h2', 'hier', 'squat', 2, 80, 8, 1002)
+    await serie('h3', 'hier', 'squat', 3, 0, 8, 1003)
+    await serie('a1', 'auj', 'squat', 1, 82.5, 6, 2000)
+    await serie('x1', 'auj', 'squat', 2, 100, 1, 3000, { deleted: 1 })
+    expect(await chargesRecentes('squat')).toEqual([60, 80, 82.5])
+    expect(await chargesRecentes('squat', 2)).toEqual([80, 82.5])
+    expect(await chargesRecentes('inconnu')).toEqual([])
   })
 
   it('ne regarde que la séance précédente (pas une plus ancienne)', async () => {
@@ -156,7 +171,8 @@ describe('valeursProposees', () => {
   it('exercice en durée : reprend la durée précédente, jamais de +2,5 kg', async () => {
     for (let i = 1; i <= 3; i++) await db.series.put({ id: `g${i}`, seanceId: 'hier', exerciceId: 'gainage', numero: i, poidsKg: null, reps: null, dureeS: 60, faiteA: i, updatedAt: 1, dirty: 0, deleted: 0 })
     const v = await valeursProposees('gainage', 'auj', 1, { seriesCibles: 3, repsCibles: '30-60 s' }, 'duree')
-    expect(v).toEqual({ poidsKg: 0, reps: 0, dureeS: 60 })
+    expect(v).toMatchObject({ poidsKg: 0, reps: 0, dureeS: 60, source: { type: 'derniere' } })
+    expect(v.suggestion).toBeUndefined()
   })
 
   it('poids du corps sans lest : pas de suggestion de charge', async () => {

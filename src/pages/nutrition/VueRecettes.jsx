@@ -3,6 +3,7 @@ import { recettesPour, filtrerRecettes, alimentsDesRecettes, MOMENTS, TRIS, estP
 import { alimentParId, formatQte, formatPrix, normaliserTexte } from '../../lib/aliments'
 import { ajouterRecette, basculerFavori } from '../../lib/courses'
 import { synchroBientot } from '../../lib/sync'
+import { jouer } from '../../lib/sons'
 import { Puce, Recherche, IcoDroite, IcoEtoile, IcoHorloge, IcoPanier } from '../../components/ui'
 
 const MOMENT_NOM = Object.fromEntries(MOMENTS.map((m) => [m.id, m.nom]))
@@ -33,10 +34,15 @@ export default function VueRecettes({ profil, favoris, notifier, recetteOuverte,
 
   const versCourses = async (rec) => {
     const { ajoutes, placard } = await ajouterRecette(rec)
+    jouer('ajout')
     synchroBientot()
     notifier(`${ajoutes} ingrédient${ajoutes > 1 ? 's' : ''} ajouté${ajoutes > 1 ? 's' : ''} à ta liste${placard.length ? `. Vérifie tes placards : ${placard.join(', ').toLowerCase()}.` : '.'}`)
   }
-  const favori = async (id) => { await basculerFavori(id); synchroBientot() }
+  const favori = async (id) => {
+    if (!favoris.has(id)) jouer('favori')
+    await basculerFavori(id)
+    synchroBientot()
+  }
 
   return (
     <>
@@ -105,7 +111,7 @@ function CarteRecette({ rec, ouvert, favori, onOuvrir, onFavori, onCourses }) {
         </button>
         <button type="button" onClick={onFavori} aria-pressed={favori} aria-label={favori ? `Retirer ${rec.nom} des favoris` : `Ajouter ${rec.nom} aux favoris`}
           className={`w-12 h-14 shrink-0 flex items-center justify-center ${favori ? 'text-accent' : 'text-doux'}`}>
-          <IcoEtoile plein={favori} taille={22} />
+          <IcoEtoile plein={favori} taille={22} className={favori ? 'anim-pop' : ''} />
         </button>
       </div>
       {ouvert && (

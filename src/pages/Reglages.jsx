@@ -8,6 +8,7 @@ import { synchroniser, suspendreSynchro, reprendreSynchro, compterNonEnvoyees } 
 import { problemeMotDePasse, messageErreurAuth, ROUTE_RECUPERATION } from '../lib/auth'
 import { etatPush, activerPush, desactiverPush, estInstallee, annulerNotifRepos } from '../lib/push'
 import { Page, Retour, Carte, BoutonPrincipal, BoutonSecondaire } from '../components/ui'
+import { sonsActifs, activerSons, jouer } from '../lib/sons'
 
 export default function Reglages() {
   return (
@@ -17,6 +18,7 @@ export default function Reglages() {
       {!estInstallee() && <Installation />}
       <Compte />
       <Notifications />
+      <Sons />
       <Sauvegarde />
     </Page>
   )
@@ -242,6 +244,27 @@ function Notifications() {
       {(etat === 'actif' || etat === 'inactif') && (
         <BoutonSecondaire onClick={basculer}>{etat === 'actif' ? 'Désactiver' : 'Activer les notifications'}</BoutonSecondaire>
       )}
+    </Section>
+  )
+}
+
+function Sons() {
+  const [actifs, setActifs] = useState(sonsActifs)
+  const basculer = () => {
+    activerSons(!actifs)
+    setActifs(!actifs)
+    if (!actifs) jouer('serie')
+  }
+  return (
+    <Section titre="Sons">
+      <button type="button" role="switch" aria-checked={actifs} onClick={basculer} className="flex items-center justify-between gap-4 text-left">
+        <span className="text-sm text-clair leading-relaxed">
+          Petits sons quand tu valides une série, bats un record, finis ton repos ou ta séance. Ils se mélangent à ta musique et se coupent en mode silencieux.
+        </span>
+        <span className={`relative w-[52px] h-8 shrink-0 rounded-full transition-colors duration-200 ${actifs ? 'bg-ok' : 'bg-carte2'}`}>
+          <span className={`absolute top-1 left-1 w-6 h-6 rounded-full bg-white shadow transition-transform duration-200 ${actifs ? 'translate-x-5' : ''}`} />
+        </span>
+      </button>
     </Section>
   )
 }

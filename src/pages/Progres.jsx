@@ -1,11 +1,11 @@
 import { useState } from 'react'
-import { useSearchParams } from 'react-router-dom'
+import { Link, useSearchParams } from 'react-router-dom'
 import { useLiveQuery } from 'dexie-react-hooks'
 import { db, vivants, enregistrer, supprimer, dateDuJour } from '../lib/db'
 import { synchroBientot } from '../lib/sync'
 import { PLANNINGS, PLANNING_PAR_DEFAUT, lirePlanningActif } from '../lib/programmeDefaut'
 import { unRM, arrondi, formatKg, resumeSerie, dateLisible } from '../lib/stats'
-import { Page, Carte, Puce, Compteur, BoutonPrincipal, IcoCorbeille } from '../components/ui'
+import { Page, Carte, Puce, Compteur, BoutonPrincipal, IcoCorbeille, IcoCourbe } from '../components/ui'
 
 const MESURES = {
   max: { libelle: 'Poids max', unite: 'kg' },
@@ -49,7 +49,14 @@ function VueExercices() {
   const exos = [...recents.keys()].map((id) => donnees.exercices.find((e) => e.id === id)).filter(Boolean)
 
   if (!exos.length) {
-    return <Carte><p className="text-clair">Termine ta première séance pour voir ta progression ici.</p></Carte>
+    return (
+      <Carte className="flex flex-col items-center text-center gap-3 py-8">
+        <span className="w-14 h-14 rounded-2xl bg-accent/15 text-accent flex items-center justify-center"><IcoCourbe taille={28} /></span>
+        <p className="font-semibold">Pas encore de progression</p>
+        <p className="text-sm text-clair max-w-[260px]">Termine ta première séance : tes charges, ton volume et tes records apparaîtront ici.</p>
+        <Link to="/" className="mt-1 h-12 px-5 rounded-xl bg-accent text-[#141414] font-semibold flex items-center">Aller à ma séance</Link>
+      </Carte>
+    )
   }
 
   const exo = exos.find((e) => e.id === choix) ?? exos[0]

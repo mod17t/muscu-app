@@ -1,15 +1,16 @@
 import { useEffect, useState } from 'react'
-import { useNavigate, useParams } from 'react-router-dom'
+import { useLocation, useNavigate, useParams } from 'react-router-dom'
 import { useLiveQuery } from 'dexie-react-hooks'
 import { db, vivants, enregistrer, supprimer } from '../lib/db'
 import { synchroBientot } from '../lib/sync'
 import { lireSeanceActive } from '../lib/seanceActive'
-import { resumeSerie, dateLisible, unRM } from '../lib/stats'
+import { resumeSerie, dateLisible, valeurRecord } from '../lib/stats'
 import { Page, Retour, Carte } from '../components/ui'
 
 export default function SeanceDetail() {
   const { id } = useParams()
   const nav = useNavigate()
+  const bravo = useLocation().state?.bravo // on arrive juste après « Terminer »
   const donnees = useLiveQuery(async () => {
     const seance = await db.seances.get(id)
     const series = vivants(await db.series.where('seanceId').equals(id).toArray())
@@ -19,7 +20,7 @@ export default function SeanceDetail() {
     for (const exoId of new Set(series.map((s) => s.exerciceId))) {
       const toutes = vivants(await db.series.where('exerciceId').equals(exoId).toArray())
       const avant = toutes.filter((s) => s.seanceId !== id && s.faiteA < (seance?.debut ?? 0))
-      const best = (l) => Math.max(0, ...l.map((s) => unRM(s.poidsKg, s.reps) || s.poidsKg || 0))
+      const best = (l) => Math.max(0, ...l.map(valeurRecord))
       if (avant.length && best(series.filter((s) => s.exerciceId === exoId)) > best(avant)) records.add(exoId)
     }
     return { seance, series, exercices, records }
@@ -52,6 +53,17 @@ export default function SeanceDetail() {
   return (
     <Page onglets={false}>
       <div className="pt-2"><Retour /></div>
+      {bravo && (
+        <div className="anim-pop mt-3 rounded-3xl p-5 text-center bg-carte bg-[radial-gradient(120%_120%_at_50%_0%,rgba(255,122,26,0.28)_0%,transparent_65%)] border border-white/5">
+          <p className="font-titre text-2xl font-bold">Bravo, séance terminée !</p>
+          <p className="text-sm text-clair mt-1">
+            {records.size > 0
+              ? `${records.size} record${records.size > 1 ? 's' : ''} battu${records.size > 1 ? 's' : ''} aujourd’hui. Continue comme ça.`
+              : 'Une séance de plus vers ton objectif. Pense à bien manger et à dormir.'}
+          </p>
+          <button type="button" onClick={() => nav('/', { replace: true })} className="mt-4 h-12 px-6 rounded-xl bg-accent text-[#141414] font-semibold">Retour à l’accueil</button>
+        </div>
+      )}
       <h1 className="font-titre text-3xl font-bold mt-2">{seance.nomProgramme}</h1>
       <p className="text-doux mt-1">{dateLisible(seance.date, true)}</p>
 

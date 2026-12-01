@@ -2,11 +2,12 @@ import { useEffect, useMemo, useRef, useState } from 'react'
 import { Navigate, useNavigate } from 'react-router-dom'
 import { useLiveQuery } from 'dexie-react-hooks'
 import { db, vivants, enregistrer, supprimer, nouvelId } from '../lib/db'
-import { lireSeanceActive, ecrireSeanceActive, terminerSeance, valeursProposees, derniereFois } from '../lib/seanceActive'
+import { lireSeanceActive, ecrireSeanceActive, terminerSeance, valeursProposees, derniereFois, estUnRecord, chargesRecentes } from '../lib/seanceActive'
+import { jouer } from '../lib/sons'
 import { useMinuteur, debloquerSon, formatDuree } from '../lib/minuteur'
 import { synchroBientot } from '../lib/sync'
-import { resumeSerie } from '../lib/stats'
-import { Feuille, BoutonPrincipal, BoutonSecondaire, IcoCheck, IcoGauche, IcoDroite, IcoListe, IcoPlus, IcoCroix, IcoVideo } from '../components/ui'
+import { resumeSerie, fourchette, dateLisible } from '../lib/stats'
+import { Feuille, BoutonPrincipal, BoutonSecondaire, IcoCheck, IcoGauche, IcoDroite, IcoListe, IcoPlus, IcoCroix, IcoVideo, IcoEtoile, IcoInfo } from '../components/ui'
 import { techniqueDe, lienVideo } from '../lib/techniques'
 
 // Garde l'écran allumé pendant la séance (si le téléphone le permet).
@@ -60,8 +61,11 @@ export default function Seance() {
 
   const [valeurs, setValeurs] = useState({ poidsKg: 0, reps: 10, dureeS: 30 })
   const [dernier, setDernier] = useState(null)
+  const [recentes, setRecentes] = useState([]) // charges déjà utilisées sur l'exercice
   const [feuille, setFeuille] = useState(null) // 'liste' | 'ajout' | 'fin' | {edition: serie}
   const enCours = useRef(false) // empêche un double appui sur « Valider la série »
+  const depart = useRef(null) // début du glissé sur la carte de l'exercice
+  const [astuce, setAstuce] = useState(() => { try { return localStorage.getItem('astuceGlisser') !== 'vue' } catch { return false } })
 
   useEffect(() => {
     if (!ligne || !active) return
@@ -70,6 +74,7 @@ export default function Seance() {
     valeursProposees(ligne.exerciceId, active.seanceId, numero, ligne, exos.get(ligne.exerciceId)?.type)
       .then((v) => { if (!annule) setValeurs(v) })
     derniereFois(ligne.exerciceId, active.seanceId).then((d) => { if (!annule) setDernier(d) })
+    chargesRecentes(ligne.exerciceId).then((c) => { if (!annule) setRecentes(c) })
     return () => { annule = true }
   }, [ligne?.exerciceId, active?.seanceId, numero, exos.size])
 
@@ -95,20 +100,27 @@ export default function Seance() {
   }
 
   const validerSerie = async () => {
-    await enregistrer('series', {
+    const serie = {
       id: nouvelId(), seanceId: active.seanceId, exerciceId: ligne.exerciceId, numero,
       poidsKg: type === 'duree' ? null : valeurs.poidsKg, reps: type === 'duree' ? null : valeurs.reps,
       dureeS: type === 'duree' ? valeurs.dureeS : null, faiteA: Date.now(),
-    })
+    }
+    const record = await estUnRecord(ligne.exerciceId, active.seanceId, serie)
+    await enregistrer('series', serie)
     synchroBientot()
+    jouer(record ? 'record' : 'serie')
+    if (astuce && (faites > 0 || index > 0)) masquerAstuce()
+    const records = (active.records ?? 0) + (record ? 1 : 0)
     const resume = resumeSerie(valeurs, type)
     if (faites + 1 < ligne.seriesCibles) {
-      minuteur.demarrer(ligne.reposSecondes, `Série ${numero + 1} · ${resume}`)
+      if (record) maj({ records })
+      minuteur.demarrer(ligne.reposSecondes, `Série ${numero + 1} · ${resume}`, { record })
     } else if (index < plan.length - 1) {
       const suivant = exos.get(plan[index + 1].exerciceId)
-      maj({ index: index + 1 })
-      minuteur.demarrer(ligne.reposSecondes, suivant?.nom ?? 'Exercice suivant')
+      maj({ index: index + 1, records })
+      minuteur.demarrer(ligne.reposSecondes, suivant?.nom ?? 'Exercice suivant', { record })
     } else {
+      if (record) maj({ records })
       setFeuille('fin')
     }
   }
@@ -116,7 +128,8 @@ export default function Seance() {
   const terminer = async () => {
     minuteur.arreter()
     const id = await terminerSeance()
-    nav(id ? `/historique/${id}` : '/', { replace: true })
+    jouer('fin')
+    nav(id ? `/historique/${id}` : '/', { replace: true, state: { bravo: true } })
   }
 
   const ajouterExercice = (exerciceId) => {
@@ -126,6 +139,19 @@ export default function Seance() {
   }
 
   const technique = exo ? techniqueDe(exo.id) : null
+  // Glisser vers la gauche / la droite sur la carte de l'exercice : suivant / précédent.
+  const allerA = (i) => { if (i >= 0 && i < plan.length && i !== index) { jouer('clic'); maj({ index: i }) } }
+  const masquerAstuce = () => { setAstuce(false); try { localStorage.setItem('astuceGlisser', 'vue') } catch { /* rien */ } }
+  const balayage = {
+    onTouchStart: (e) => { depart.current = { x: e.touches[0].clientX, y: e.touches[0].clientY } },
+    onTouchEnd: (e) => {
+      if (!depart.current) return
+      const dx = e.changedTouches[0].clientX - depart.current.x
+      const dy = e.changedTouches[0].clientY - depart.current.y
+      depart.current = null
+      if (Math.abs(dx) > 60 && Math.abs(dx) > Math.abs(dy) * 1.5) { allerA(index + (dx < 0 ? 1 : -1)); masquerAstuce() }
+    },
+  }
   const volume = donnees.series.reduce((t, s) => t + (s.poidsKg ?? 0) * (s.reps ?? 0), 0)
 
   if (minuteur.actif) {
@@ -170,15 +196,15 @@ export default function Seance() {
         </div>
       ) : (
         <>
-          <section className="rounded-3xl p-4 bg-carte bg-[radial-gradient(140%_120%_at_0%_0%,rgba(255,122,26,0.22)_0%,transparent_60%)] border border-white/5">
+          <section key={index} {...balayage} className="anim-apparition touch-pan-y rounded-3xl p-4 bg-carte bg-[radial-gradient(140%_120%_at_0%_0%,rgba(255,122,26,0.22)_0%,transparent_60%)] border border-white/5">
             <div className="flex items-center justify-between gap-2">
               <span className="flex items-center gap-1">
-                <button type="button" aria-label="Exercice précédent" disabled={index === 0} onClick={() => maj({ index: index - 1 })}
+                <button type="button" aria-label="Exercice précédent" disabled={index === 0} onClick={() => allerA(index - 1)}
                   className="w-8 h-8 rounded-full bg-black/30 flex items-center justify-center disabled:opacity-30"><IcoGauche taille={16} /></button>
                 <span className="h-8 px-2.5 rounded-full bg-black/30 text-[12px] font-semibold leading-8 text-clair whitespace-nowrap">
                   {plan.length ? `Exercice ${index + 1} / ${plan.length}` : 'Séance libre'}
                 </span>
-                <button type="button" aria-label="Exercice suivant" disabled={index >= plan.length - 1} onClick={() => maj({ index: index + 1 })}
+                <button type="button" aria-label="Exercice suivant" disabled={index >= plan.length - 1} onClick={() => allerA(index + 1)}
                   className="w-8 h-8 rounded-full bg-black/30 flex items-center justify-center disabled:opacity-30"><IcoDroite taille={16} /></button>
               </span>
               <button type="button" onClick={() => setFeuille('technique')} aria-label="Voir la technique"
@@ -194,37 +220,43 @@ export default function Seance() {
               {ligne.reposSecondes > 0 && <Pastille>Repos {formatDuree(ligne.reposSecondes)}</Pastille>}
             </div>
             {dernier && <p className="text-[13px] text-accent-clair mt-3">Dernière fois : {dernier.map((s) => resumeSerie(s, type)).join(' · ')}</p>}
-            {technique && faites === 0 && <p className="text-[13px] text-clair mt-2 leading-snug"><span className="text-doux">Clé : </span>{technique.etapes[1] ?? technique.etapes[0]}</p>}
+            {technique && faites === 0 && !dernier && <p className="text-[13px] text-clair mt-2 leading-snug"><span className="text-doux">Clé : </span>{technique.etapes[1] ?? technique.etapes[0]}</p>}
+            {astuce && plan.length > 1 && (
+              <p className="mt-2.5 text-[12px] text-doux flex items-center gap-1.5">
+                <IcoGauche taille={12} />Glisse la carte pour changer d’exercice<IcoDroite taille={12} />
+                <button type="button" onClick={masquerAstuce} aria-label="Masquer l’astuce" className="ml-auto w-7 h-7 -my-1 flex items-center justify-center"><IcoCroix taille={12} /></button>
+              </p>
+            )}
           </section>
 
-          <div className="flex flex-col gap-1.5">
+          {/* Suivi des séries sur une ligne : la saisie reste visible sans faire défiler. */}
+          <div className="flex flex-wrap items-center gap-1.5" aria-label="Séries de l’exercice">
             {seriesExo.map((s) => (
               <button key={s.id} type="button" onClick={() => setFeuille({ edition: s })}
-                className="flex items-center gap-3 bg-carte rounded-2xl px-3.5 h-11 text-[15px]">
-                <span className="w-7 h-7 rounded-full bg-ok/15 text-ok flex items-center justify-center"><IcoCheck taille={16} /></span>
-                <span className="text-doux">Série {s.numero}</span>
-                <span className="ml-auto font-semibold text-clair">{resumeSerie(s, type)}</span>
+                className={`h-10 pl-2 pr-3 rounded-xl bg-ok/12 text-[14px] font-semibold text-clair flex items-center gap-1.5 ${s.numero === numero - 1 ? 'anim-pop' : ''}`}>
+                <span className="w-6 h-6 rounded-full bg-ok/20 text-ok flex items-center justify-center"><IcoCheck taille={14} /></span>
+                <span className="sr-only">Série {s.numero}</span>
+                {resumeSerie(s, type)}
               </button>
             ))}
-            <div className="flex items-center gap-3 rounded-2xl px-3.5 h-11 text-[15px] font-semibold bg-accent/10 ring-2 ring-accent">
-              <span className="w-7 h-7 rounded-full bg-accent text-[#141414] text-[13px] flex items-center justify-center">{numero}</span>
+            <span className="h-10 px-3.5 rounded-xl bg-accent/12 ring-2 ring-accent text-[14px] font-bold flex items-center gap-1.5">
               <span>Série {numero}</span>
-              <span className="ml-auto text-accent-clair text-[13px]">{faites >= ligne.seriesCibles ? 'En plus' : 'En cours'}</span>
-            </div>
+              {faites >= ligne.seriesCibles && <span className="text-[12px] font-semibold text-accent-clair">en plus</span>}
+            </span>
             {Array.from({ length: Math.max(0, ligne.seriesCibles - faites - 1) }, (_, i) => (
-              <div key={i} className="flex items-center gap-3 rounded-2xl px-3.5 h-10 text-[14px] text-doux border border-dashed border-bord">
-                <span className="w-7 h-7 rounded-full border border-bord text-[12px] flex items-center justify-center">{numero + i + 1}</span>
-                <span>Série {numero + i + 1}</span>
-              </div>
+              <span key={i} className="w-10 h-10 rounded-xl border border-dashed border-bord text-[13px] text-doux flex items-center justify-center">
+                <span aria-hidden="true">{numero + i + 1}</span><span className="sr-only">Série {numero + i + 1}</span>
+              </span>
             ))}
           </div>
 
+          {!valeurs.suggestion && <OrigineValeurs source={valeurs.source} type={type} />}
           {valeurs.suggestion && (
             <div className="rounded-2xl bg-accent/10 text-accent-clair px-4 py-3 text-sm leading-snug">
               <strong className="font-semibold">+{String(valeurs.suggestion.pas).replace('.', ',')} kg proposé :</strong> tu as fait {valeurs.suggestion.haut} reps sur toutes tes séries la dernière fois.
             </div>
           )}
-          <Saisie type={type} valeurs={valeurs} setValeurs={setValeurs} />
+          <Saisie type={type} valeurs={valeurs} setValeurs={setValeurs} ligne={ligne} recentes={recentes} />
 
           <div className="fixed left-0 right-0 bottom-0 z-20 px-5 pt-3 pb-safe bg-gradient-to-t from-fond via-fond to-transparent">
             <button type="button" onClick={valider}
@@ -271,6 +303,11 @@ export default function Seance() {
           <Stat valeur={plan.length ? `${nbExosFinis} / ${plan.length}` : nbExosFinis} libelle="exercices finis" />
           <Stat valeur={`${Math.round(volume).toLocaleString('fr-FR')} kg`} libelle="soulevés au total" />
         </div>
+        {(active.records ?? 0) > 0 && (
+          <p className="anim-pop rounded-2xl bg-[#3A2E10] text-[#FFD66B] px-4 py-3 text-sm font-semibold mb-5 flex items-center gap-2">
+            <IcoEtoile plein taille={18} />{active.records} nouveau{active.records > 1 ? 'x' : ''} record{active.records > 1 ? 's' : ''} aujourd’hui
+          </p>
+        )}
         <div className="flex flex-col gap-3">
           <BoutonPrincipal onClick={terminer}>Terminer</BoutonPrincipal>
           <BoutonSecondaire onClick={() => setFeuille(null)} className="h-12">Continuer la séance</BoutonSecondaire>
@@ -329,30 +366,108 @@ function FicheTechnique({ exo, technique, onFermer }) {
   )
 }
 
-function Saisie({ type, valeurs, setValeurs }) {
-  if (type === 'duree') {
-    return <Reglage libelle="Durée (secondes)" valeur={valeurs.dureeS} pas={15} max={36000} aide={formatDuree(valeurs.dureeS)}
-      onChange={(v) => setValeurs({ ...valeurs, dureeS: v })} />
+// D'où viennent les valeurs déjà remplies : on sait si on peut valider sans toucher.
+function OrigineValeurs({ source, type }) {
+  if (!source) return null
+  const date = source.date ? dateLisible(source.date) : ''
+  const textes = {
+    aujourdhui: 'Rempli comme ta série précédente.',
+    derniere: `Rempli avec ta séance du ${date.replace(/\.$/, '')}.`,
+    aucune: type === 'duree' ? 'Durée visée déjà remplie.' : 'Première fois : commence léger, l’appli retiendra ta charge.',
   }
+  if (!textes[source.type]) return null
+  return <p className="-mb-1 px-1 text-[13px] text-doux leading-snug flex items-center gap-1.5"><IcoInfo taille={14} className="text-accent shrink-0" />{textes[source.type]}</p>
+}
+
+function Saisie({ type, valeurs, setValeurs, ligne, recentes = [] }) {
+  if (type === 'duree') {
+    const minutes = /min/i.test(ligne?.repsCibles ?? '')
+    const rapides = minutes ? [300, 480, 600, 900, 1200] : [15, 20, 30, 45, 60, 90]
+    return (
+      <Reglage libelle="Durée (secondes)" valeur={valeurs.dureeS} pas={minutes ? 60 : 15} max={36000} aide={formatDuree(valeurs.dureeS)}
+        onChange={(v) => setValeurs({ ...valeurs, dureeS: v })}>
+        <ChoixRapides options={rapides.map((v) => ({ v, label: formatDuree(v) }))} valeur={valeurs.dureeS} onChoisir={(v) => setValeurs({ ...valeurs, dureeS: v })} />
+      </Reglage>
+    )
+  }
+  const kg = (n) => `${String(n).replace('.', ',')} kg`
   return (
     <div className="flex flex-col gap-2">
       <Reglage libelle={type === 'corps' ? 'Lest (kg)' : 'Poids (kg)'} valeur={valeurs.poidsKg} pas={2.5} max={1000} decimal
-        onChange={(v) => setValeurs({ ...valeurs, poidsKg: v })} />
-      <Reglage libelle="Répétitions" valeur={valeurs.reps} max={1000} onChange={(v) => setValeurs({ ...valeurs, reps: v })} />
+        onChange={(v) => setValeurs({ ...valeurs, poidsKg: v })}>
+        {recentes.length > 0 && (
+          <ChoixRapides titre="Déjà utilisé" options={recentes.map((v) => ({ v, label: kg(v) }))} valeur={valeurs.poidsKg}
+            onChoisir={(v) => setValeurs({ ...valeurs, poidsKg: v })} />
+        )}
+      </Reglage>
+      <ChoixReps valeur={valeurs.reps} cible={fourchette(ligne?.repsCibles)} onChange={(v) => setValeurs({ ...valeurs, reps: v })} />
+    </div>
+  )
+}
+
+// Raccourcis : un appui remplit la valeur.
+function ChoixRapides({ titre, options, valeur, onChoisir }) {
+  return (
+    <div className="flex items-center gap-1.5 overflow-x-auto no-scrollbar mt-1.5 -mx-1 px-1">
+      {titre && <span className="text-[11px] text-doux shrink-0 mr-0.5">{titre}</span>}
+      {options.map(({ v, label }) => (
+        <button key={v} type="button" onClick={() => { jouer('clic'); onChoisir(v) }} aria-pressed={v === valeur}
+          className={`shrink-0 h-8 px-3 rounded-full text-[13px] font-semibold ${v === valeur ? 'bg-accent text-[#141414]' : 'bg-carte2 text-clair'}`}>
+          {label}
+        </button>
+      ))}
+    </div>
+  )
+}
+
+// Répétitions : une rangée de chiffres, un appui suffit. La fourchette visée est entourée.
+function ChoixReps({ valeur, cible, onChange }) {
+  const rangee = useRef(null)
+  const max = Math.max(20, (cible?.haut ?? 12) + 8, valeur + 3)
+  const nombres = Array.from({ length: max }, (_, i) => i + 1)
+  // Garde le chiffre choisi au centre de la rangée, sans faire défiler la page.
+  useEffect(() => {
+    const r = rangee.current
+    const el = r?.querySelector('[aria-pressed="true"]')
+    if (r && el) r.scrollTo({ left: el.offsetLeft - r.clientWidth / 2 + el.clientWidth / 2, behavior: 'smooth' })
+  }, [valeur])
+  const choisir = (n) => { jouer('clic'); onChange(n) }
+  return (
+    <div className="bg-carte rounded-2xl px-3 py-2.5">
+      <div className="flex items-center justify-between">
+        <span className="text-[12px] text-doux">Répétitions{cible ? ` · objectif ${cible.bas}-${cible.haut}` : ''}</span>
+        <input aria-label="Répétitions" type="number" inputMode="numeric" value={Number.isFinite(valeur) ? valeur : ''}
+          onFocus={(e) => e.target.select()}
+          onChange={(e) => { const v = parseInt(e.target.value, 10); onChange(Math.min(1000, Math.max(0, Number.isFinite(v) ? v : 0))) }}
+          className="w-16 h-8 rounded-lg bg-carte2 text-center font-titre text-lg font-bold outline-none tabular-nums" />
+      </div>
+      <div ref={rangee} className="flex gap-1.5 overflow-x-auto no-scrollbar mt-2 -mx-1 px-1 py-1 scroll-smooth">
+        {nombres.map((n) => {
+          const dansCible = cible && n >= cible.bas && n <= cible.haut
+          return (
+            <button key={n} type="button" onClick={() => choisir(n)} aria-pressed={n === valeur} aria-label={`${n} répétitions`}
+              className={`shrink-0 w-12 h-12 rounded-xl font-titre text-lg font-bold tabular-nums ${n === valeur ? 'bg-accent text-[#141414]' : dansCible ? 'bg-carte2 text-texte ring-1 ring-accent/50' : 'bg-carte2/60 text-doux'}`}>
+              {n}
+            </button>
+          )
+        })}
+      </div>
     </div>
   )
 }
 
 // Réglage d'une valeur : − / valeur / +, gros boutons faciles au pouce.
-function Reglage({ libelle, valeur, onChange, pas = 1, min = 0, max = 100000, decimal = false, aide }) {
+function Reglage({ libelle, valeur, onChange, pas = 1, min = 0, max = 100000, decimal = false, aide, children }) {
   // Entier si la valeur n'est pas décimale (reps, secondes) : la base refuse "8,5 reps".
-  const changer = (v) => onChange(Math.min(max, Math.max(min, decimal ? Math.round(v * 100) / 100 : Math.round(v))))
+  const fixer = (v) => onChange(Math.min(max, Math.max(min, decimal ? Math.round(v * 100) / 100 : Math.round(v))))
+  const changer = (v) => fixer(v)
+  const appuyer = (v) => { jouer('clic'); fixer(v) }
   const bouton = 'w-[52px] h-[52px] shrink-0 rounded-full bg-carte2 text-[28px] leading-none flex items-center justify-center active:scale-90 transition-transform'
   return (
     <div className="bg-carte rounded-2xl px-3 py-2">
       <span className="block text-center text-[12px] text-doux">{libelle}</span>
       <div className="flex items-center gap-2">
-        <button type="button" aria-label={`Moins ${pas}`} onClick={() => changer(valeur - pas)} className={bouton}>−</button>
+        <button type="button" aria-label={`Moins ${pas}`} onClick={() => appuyer(valeur - pas)} className={bouton}>−</button>
         <input
           aria-label={libelle}
           className="flex-1 min-w-0 bg-transparent text-center font-titre text-[40px] leading-tight font-bold outline-none tabular-nums"
@@ -361,9 +476,10 @@ function Reglage({ libelle, valeur, onChange, pas = 1, min = 0, max = 100000, de
           onFocus={(e) => e.target.select()}
           onChange={(e) => { const v = parseFloat(e.target.value.replace(',', '.')); changer(Number.isFinite(v) ? v : 0) }}
         />
-        <button type="button" aria-label={`Plus ${pas}`} onClick={() => changer(valeur + pas)} className={bouton}>+</button>
+        <button type="button" aria-label={`Plus ${pas}`} onClick={() => appuyer(valeur + pas)} className={bouton}>+</button>
       </div>
       {aide && <span className="block text-center text-[12px] text-doux -mt-1">{aide}</span>}
+      {children}
     </div>
   )
 }
@@ -438,7 +554,7 @@ export function ChoixExercice({ exercices, onChoisir }) {
 }
 
 function EcranRepos({ minuteur, exo, technique, onTechnique }) {
-  const { restantMs, total, prochaine, ajuster, arreter } = minuteur
+  const { restantMs, total, prochaine, record, ajuster, arreter } = minuteur
   const restant = Math.ceil(restantMs / 1000)
   const fini = restantMs === 0
   const R = 108
@@ -447,9 +563,13 @@ function EcranRepos({ minuteur, exo, technique, onTechnique }) {
   return (
     <div className="min-h-dvh pt-safe pb-safe px-5 flex flex-col items-center gap-5 bg-[radial-gradient(90%_60%_at_50%_30%,rgba(255,122,26,0.14)_0%,transparent_70%)]">
       <div className="self-stretch flex items-center justify-center pt-3">
-        <span className="h-9 px-3.5 rounded-full bg-ok/15 text-ok text-sm font-semibold flex items-center gap-2"><IcoCheck taille={18} />Série enregistrée</span>
+        {record ? (
+          <span className="anim-pop h-9 px-3.5 rounded-full bg-[#3A2E10] text-[#FFD66B] text-sm font-semibold flex items-center gap-2"><IcoEtoile plein taille={18} />Nouveau record ! Série enregistrée</span>
+        ) : (
+          <span className="anim-pop h-9 px-3.5 rounded-full bg-ok/15 text-ok text-sm font-semibold flex items-center gap-2"><IcoCheck taille={18} />Série enregistrée</span>
+        )}
       </div>
-      <div className="relative w-64 h-64 mt-4" role="timer" aria-label={`${formatDuree(restant)} restantes`}>
+      <div className={`relative w-64 h-64 mt-4 ${restant <= 3 && !fini ? 'anim-battement' : ''} ${fini ? 'anim-pop' : ''}`} role="timer" aria-label={`${formatDuree(restant)} restantes`}>
         <svg width="256" height="256" viewBox="0 0 256 256" aria-hidden="true">
           <defs>
             <linearGradient id="anneau" x1="0" y1="0" x2="1" y2="1">
@@ -468,8 +588,8 @@ function EcranRepos({ minuteur, exo, technique, onTechnique }) {
         </div>
       </div>
       <div className="flex gap-3">
-        <button type="button" onClick={() => ajuster(-15)} className="w-24 h-12 rounded-full bg-carte text-[16px] font-semibold active:scale-95 transition-transform">−15 s</button>
-        <button type="button" onClick={() => ajuster(15)} className="w-24 h-12 rounded-full bg-carte text-[16px] font-semibold active:scale-95 transition-transform">+15 s</button>
+        <button type="button" onClick={() => { jouer('clic'); ajuster(-15) }} className="w-24 h-12 rounded-full bg-carte text-[16px] font-semibold active:scale-95 transition-transform">−15 s</button>
+        <button type="button" onClick={() => { jouer('clic'); ajuster(15) }} className="w-24 h-12 rounded-full bg-carte text-[16px] font-semibold active:scale-95 transition-transform">+15 s</button>
       </div>
       {prochaine && (
         <div className="self-stretch bg-carte rounded-2xl p-4 flex flex-col gap-1.5 mt-1">

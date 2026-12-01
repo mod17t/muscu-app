@@ -5,6 +5,7 @@ import {
   retirerCoches, viderListe, grouperListe, quantiteLigne, texteListe, coutEstime,
 } from '../../lib/courses'
 import { synchroBientot } from '../../lib/sync'
+import { jouer } from '../../lib/sons'
 import { Carte, Feuille, BoutonSecondaire, IcoPlus, IcoCheck, IcoCroix, IcoPartage, IcoPanier } from '../../components/ui'
 
 export default function VueCourses({ profil, courses, notifier }) {
@@ -23,6 +24,7 @@ export default function VueCourses({ profil, courses, notifier }) {
     const texte = saisie
     if (!texte.trim()) return
     setSaisie('')
+    jouer('ajout')
     await ajouterSaisie(texte)
     apres()
   }
@@ -30,11 +32,13 @@ export default function VueCourses({ profil, courses, notifier }) {
     // « 2 kg pommes » puis toucher la suggestion : la quantité tapée est gardée.
     const { qte, unite } = analyse
     setSaisie('')
+    jouer('ajout')
     await ajouterArticles([{ al, qte, unite }])
     apres()
   }
   const basiques = async () => {
     const n = await ajouterBasiques(profil)
+    jouer('ajout')
     apres(`${n} basiques de ${profil.nom} ajoutés à ta liste`)
   }
   const partager = async () => {
@@ -111,7 +115,7 @@ export default function VueCourses({ profil, courses, notifier }) {
             <section key={g.rayon.id} className="mb-4">
               <h2 className="text-[13px] font-semibold text-doux uppercase tracking-wide mb-1.5">{g.rayon.nom}</h2>
               <div className="bg-carte rounded-2xl">
-                {g.articles.map((l) => <Article key={l.id} ligne={l} onCocher={() => basculerCoche(l.id).then(() => apres())} onRetirer={() => retirerArticle(l.id).then(() => apres())} />)}
+                {g.articles.map((l) => <Article key={l.id} ligne={l} onCocher={() => { jouer('coche'); basculerCoche(l.id).then(() => apres()) }} onRetirer={() => { jouer('retrait'); retirerArticle(l.id).then(() => apres()) }} />)}
               </div>
             </section>
           ))}
@@ -154,7 +158,7 @@ function Article({ ligne, onCocher, onRetirer }) {
   return (
     <div className="flex items-center border-b border-carte2 last:border-0">
       <button type="button" onClick={onCocher} aria-pressed={ligne.coche} className="flex-1 min-w-0 flex items-center gap-3 pl-3.5 py-3 text-left">
-        <span className={`w-6 h-6 shrink-0 rounded-full border-2 flex items-center justify-center ${ligne.coche ? 'bg-ok border-ok text-[#141414]' : 'border-bord'}`}>
+        <span className={`w-6 h-6 shrink-0 rounded-full border-2 flex items-center justify-center transition-colors duration-200 ${ligne.coche ? 'anim-pop bg-ok border-ok text-[#141414]' : 'border-bord'}`}>
           {ligne.coche && <IcoCheck taille={14} />}
         </span>
         <span className={`flex-1 min-w-0 text-[15px] ${ligne.coche ? 'line-through text-doux' : ''}`}>{ligne.nom}</span>

@@ -3,6 +3,7 @@ import { ALIMENTS, CATEGORIES, infosPortion, normaliserTexte, formatPrix } from 
 import { recettesPour } from '../../lib/recettes'
 import { ajouterArticles, idPourAliment, retirerArticle } from '../../lib/courses'
 import { synchroBientot } from '../../lib/sync'
+import { jouer } from '../../lib/sons'
 import { Puce, Recherche, IcoPlus, IcoCheck, IcoEtoile } from '../../components/ui'
 
 const TRIS = [
@@ -43,9 +44,11 @@ export default function VueAliments({ profil, courses, notifier, aller }) {
     const id = idPourAliment(al.id)
     if (dansListe.has(id)) {
       await retirerArticle(id)
+      jouer('retrait')
       notifier(`${al.nom} retiré de ta liste`)
     } else {
       await ajouterArticles([{ al }])
+      jouer('ajout')
       notifier(`${al.nom} ajouté à ta liste de courses`)
     }
     synchroBientot()

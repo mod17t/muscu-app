@@ -10,7 +10,7 @@ beforeEach(async () => {
 })
 
 describe('programme par défaut', () => {
-  it('installe les 7 plannings (V-Taper, Upper Lower Full, Morgane, Morgane Gym Kley, Push Pull Legs, Express, Sans matériel)', async () => {
+  it('installe les 8 plannings (5 pour Kader, 3 pour Morgane)', async () => {
     await installerProgrammeDefaut()
     const progs = (await db.programmes.toArray()).sort((a, b) => a.ordre - b.ordre)
     expect(progs.map((p) => [p.id, p.planning, p.categorie])).toEqual([
@@ -18,6 +18,8 @@ describe('programme par défaut', () => {
       ['v4-bas-a', 'v4', 'principal'],
       ['v4-haut-b', 'v4', 'principal'],
       ['v4-bas-b', 'v4', 'principal'],
+      ['v4-bonus-bras', 'v4', 'bonus'],
+      ['v4-bonus-abdos', 'v4', 'bonus'],
       ['prog-upper', 'ulf', 'principal'],
       ['prog-lower', 'ulf', 'principal'],
       ['prog-full', 'ulf', 'principal'],
@@ -40,9 +42,13 @@ describe('programme par défaut', () => {
       ['maison-a', 'maison', 'principal'],
       ['maison-b', 'maison', 'principal'],
       ['maison-c', 'maison', 'principal'],
+      ['morgane4-1', 'morgane4', 'principal'],
+      ['morgane4-2', 'morgane4', 'principal'],
+      ['morgane4-3', 'morgane4', 'principal'],
+      ['morgane4-4', 'morgane4', 'principal'],
     ])
     expect(await lireMeta('programmeDefautInstalle')).toBe(true)
-    expect(await lireMeta('versionProgrammes')).toBe(4)
+    expect(await lireMeta('versionProgrammes')).toBe(5)
     // Chaque planning a autant de séances principales que de jours annoncés
     // (Push Pull Legs : 3 séances faites deux fois par semaine).
     for (const pl of Object.values(PLANNINGS)) {
@@ -58,10 +64,11 @@ describe('programme par défaut', () => {
     const nb = {}
     for (const l of lignes) nb[l.programmeId] = (nb[l.programmeId] ?? 0) + 1
     expect(nb).toEqual({
-      'v4-haut-a': 7, 'v4-bas-a': 7, 'v4-haut-b': 9, 'v4-bas-b': 7,
+      'v4-haut-a': 7, 'v4-bas-a': 7, 'v4-haut-b': 9, 'v4-bas-b': 7, 'v4-bonus-bras': 6, 'v4-bonus-abdos': 4,
       'prog-upper': 8, 'prog-lower': 7, 'prog-full': 9, 'prog-bonus-bras': 4, 'prog-bonus-abdos': 4,
       'morgane-a': 6, 'morgane-b': 7, 'morgane-c': 6, 'morgane-bonus': 5,
       'kley-a': 7, 'kley-b': 7, 'kley-c': 8, 'kley-bonus': 5,
+      'morgane4-1': 7, 'morgane4-2': 9, 'morgane4-3': 7, 'morgane4-4': 8,
       'ppl-push': 7, 'ppl-pull': 7, 'ppl-legs': 6,
       'express-a': 5, 'express-b': 5, 'express-c': 5,
       'maison-a': 6, 'maison-b': 6, 'maison-c': 6,
@@ -80,7 +87,18 @@ describe('programme par défaut', () => {
     // Morgane Gym Kley : échauffement au tapis, aucune machine ni poulie.
     expect(await db.lignes.get('kley-a-1')).toMatchObject({ exerciceId: 'tapis-marche', repsCibles: '8 min' })
     const kley = lignes.filter((l) => l.programmeId.startsWith('kley-')).map((l) => l.exerciceId)
-    expect(kley.filter((id) => /poulie|machine|presse|leg-|tirage|tractions|hip-thrust|abduction/.test(id))).toEqual([])
+    expect(kley.filter((id) => /poulie|machine|presse|leg-|tirage|tractions|hip-thrust|^abduction$/.test(id))).toEqual([])
+    // Morgane 4 jours : haltères et poids du corps seulement, bas du corps à chaque séance,
+    // titres neutres (« Séance 1 »…).
+    const m4 = (await db.programmes.toArray()).filter((p) => p.planning === 'morgane4').sort((a, b) => a.ordre - b.ordre)
+    expect(m4.map((p) => p.nom)).toEqual(['Séance 1', 'Séance 2', 'Séance 3', 'Séance 4'])
+    expect(PLANNINGS.morgane4.nom).toBe('Morgane 4 jours')
+    const exosM4 = lignes.filter((l) => l.programmeId.startsWith('morgane4-')).map((l) => l.exerciceId)
+    expect(exosM4.filter((id) => /poulie|machine|presse|leg-|tirage|tractions|hip-thrust|^abduction$|fentes-bulgares|step-up|curl-incline|inc-/.test(id))).toEqual([])
+    for (const p of m4) {
+      const ex = lignes.filter((l) => l.programmeId === p.id).map((l) => l.exerciceId).join(' ')
+      expect(/pont-fessier|frog|kickback|fentes|squat|sdt|abduction-sol/.test(ex), p.id).toBe(true)
+    }
   })
 
   it('aucun programme ne contient deux fois le même exercice (les séries sont comptées par exercice)', async () => {
@@ -92,11 +110,11 @@ describe('programme par défaut', () => {
     }
   })
 
-  it('60 exercices avec un type valide et une fiche technique (gainage en durée, tractions et pompes au poids du corps)', async () => {
+  it('70 exercices avec un type valide et une fiche technique (gainage en durée, tractions et pompes au poids du corps)', async () => {
     await installerProgrammeDefaut()
     const exos = await db.exercices.toArray()
-    expect(exos).toHaveLength(60)
-    expect(new Set(exos.map((e) => e.nom)).size).toBe(60)
+    expect(exos).toHaveLength(70)
+    expect(new Set(exos.map((e) => e.nom)).size).toBe(70)
     for (const e of exos) {
       const t = techniqueDe(e.id)
       expect(t, e.id).toBeTruthy()
@@ -131,7 +149,7 @@ describe('programme par défaut', () => {
     const progs = await db.programmes.toArray()
     const visibles = (pl) => progs.filter((p) => programmeDuPlanning(p, pl)).map((p) => p.id).sort()
     expect(visibles('morgane')).toEqual(['morgane-a', 'morgane-b', 'morgane-bonus', 'morgane-c'])
-    expect(visibles('v4')).toEqual(['prog-bonus-abdos', 'prog-bonus-bras', 'v4-bas-a', 'v4-bas-b', 'v4-haut-a', 'v4-haut-b'])
+    expect(visibles('v4')).toEqual(['v4-bas-a', 'v4-bas-b', 'v4-bonus-abdos', 'v4-bonus-bras', 'v4-haut-a', 'v4-haut-b'])
     expect(programmeDuPlanning({ id: 'x', planning: null }, 'morgane')).toBe(true)
     expect(PLANNINGS.morgane.objectifPoids).toBeNull()
     expect(PLANNINGS.kley.objectifPoids).toBeNull()
@@ -158,7 +176,7 @@ describe('programme par défaut', () => {
     const de = (pid) => lignes.filter((l) => l.programmeId === pid).sort((a, b) => a.ordre - b.ordre).map((l) => l.exerciceId)
     const kader = Object.values(PLANNINGS).filter((pl) => pl.pour === 'kader').map((pl) => pl.id)
     expect(kader.sort()).toEqual(['express', 'maison', 'ppl', 'ulf', 'v4'])
-    expect(Object.values(PLANNINGS).filter((pl) => pl.pour === 'morgane').map((pl) => pl.id).sort()).toEqual(['kley', 'morgane'])
+    expect(Object.values(PLANNINGS).filter((pl) => pl.pour === 'morgane').map((pl) => pl.id).sort()).toEqual(['kley', 'morgane', 'morgane4'])
     const progs = (await db.programmes.toArray()).filter((p) => ['v4', 'ppl', 'express', 'maison'].includes(p.planning))
     const tout = progs.flatMap((p) => de(p.id))
     // Pas de développé militaire ni d'épaules aux haltères : la machine le remplace.
@@ -174,6 +192,11 @@ describe('programme par défaut', () => {
       expect(biceps.test(ex) || triceps.test(ex), pid).toBe(true)
     }
     for (const p of progs) expect(Number(p.duree.match(/\d+/)[0]), p.id).toBeLessThanOrEqual(90)
+    // Bonus du V-Taper : poids libres et poulie seulement, aucune machine.
+    for (const pid of ['v4-bonus-bras', 'v4-bonus-abdos']) {
+      expect(de(pid).length, pid).toBeGreaterThanOrEqual(4)
+      expect(de(pid).filter((id) => /machine|presse|leg-|abduction|hip-thrust|roue/.test(id)), pid).toEqual([])
+    }
   })
 
   it('v3 → v4 : une séance jamais modifiée est mise à jour, une séance modifiée est gardée', async () => {
@@ -213,16 +236,16 @@ describe('programme par défaut', () => {
     const upper = await db.programmes.get('prog-upper')
     await enregistrer('programmes', { ...upper, nom: 'Upper V2' })
     await installerProgrammeDefaut()
-    expect(await db.programmes.count()).toBe(26)
-    expect(await db.lignes.count()).toBe(166)
-    expect(await db.exercices.count()).toBe(60)
+    expect(await db.programmes.count()).toBe(32)
+    expect(await db.lignes.count()).toBe(207)
+    expect(await db.exercices.count()).toBe(70)
     expect((await db.programmes.get('prog-upper')).nom).toBe('Upper V2')
   })
 
   it('appels en parallèle (StrictMode, double onglet) : pas de doublon', async () => {
     await Promise.all([installerProgrammeDefaut(), installerProgrammeDefaut(), installerProgrammeDefaut()])
-    expect(await db.programmes.count()).toBe(26)
-    expect(await db.lignes.count()).toBe(166)
+    expect(await db.programmes.count()).toBe(32)
+    expect(await db.lignes.count()).toBe(207)
   })
 
   it('sans le drapeau (ex. après une synchro) : ne recrée pas un programme modifié ou supprimé', async () => {

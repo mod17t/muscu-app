@@ -134,6 +134,14 @@ export const TECHNIQUES = {
     etapes: ['Debout, barre EZ en main, coudes collés au corps.', 'Monte la barre vers les épaules en serrant les biceps.', 'Redescends en 2 s.'],
     erreur: 'Balancer le buste pour monter la barre.',
   },
+  'barre-front': {
+    etapes: ['Allongé sur un banc plat, barre EZ tenue au-dessus des yeux, bras légèrement inclinés vers la tête.', 'Plie seulement les coudes pour descendre la barre vers le front (ou juste derrière la tête).', 'Tends les bras sans bouger les coudes.'],
+    erreur: 'Écarter les coudes ou les faire avancer : ils restent fixes et serrés.',
+  },
+  'curl-poulie': {
+    etapes: ['Face à la poulie basse, barre droite ou corde, coudes collés au corps.', 'Monte en serrant les biceps : la poulie garde la tension tout le long.', 'Redescends lentement jusqu’aux bras tendus.'],
+    erreur: 'Reculer le buste pour tirer : reste droit.',
+  },
   'curl-marteau': {
     etapes: ['Haltères tenus comme des marteaux, paumes face au corps.', 'Monte en gardant les coudes fixes.', 'Redescends lentement.'],
     erreur: 'Monter trop vite avec l’élan du dos.',
@@ -210,6 +218,30 @@ export const TECHNIQUES = {
     etapes: ['Allongé au sol, un pied posé, l’autre jambe tendue en l’air.', 'Monte les hanches en poussant dans le talon au sol.', 'Tiens 1 s en haut, garde le bassin bien à plat.'],
     erreur: 'Laisser le bassin pencher d’un côté.',
   },
+  'abduction-sol': {
+    etapes: ['Allongée sur le côté, jambes tendues l’une sur l’autre, tête posée sur le bras.', 'Monte la jambe du dessus d’environ 40 cm, pointe de pied vers l’avant.', 'Redescends lentement sans poser la jambe. Plus dur : un petit haltère posé sur la cuisse.'],
+    erreur: 'Basculer le bassin en arrière ou tourner la pointe de pied vers le plafond.',
+  },
+  'kickback-sol': {
+    etapes: ['À quatre pattes, mains sous les épaules, genoux sous les hanches.', 'Pousse une jambe vers l’arrière et vers le haut, genou plié à 90°, comme pour pousser le plafond avec le talon.', 'Serre 1 s en haut, redescends sans poser le genou.'],
+    erreur: 'Cambrer le bas du dos pour monter plus haut : garde le ventre serré.',
+  },
+  'frog-pump': {
+    etapes: ['Allongée sur le dos, plantes des pieds collées, genoux ouverts vers l’extérieur.', 'Monte les hanches en serrant fort les fessiers.', 'Redescends sans poser complètement, et enchaîne vite.'],
+    erreur: 'Pousser avec le bas du dos : le mouvement est petit, ce sont les fessiers qui montent.',
+  },
+  'fentes-laterales': {
+    etapes: ['Debout, pieds serrés, haltère tenu contre la poitrine.', 'Fais un grand pas sur le côté et descends sur cette jambe, l’autre reste tendue.', 'Pousse dans le talon pour revenir au centre.'],
+    erreur: 'Laisser le genou rentrer vers l’intérieur : il suit la pointe du pied.',
+  },
+  'oiseau-halteres': {
+    etapes: ['Buste penché vers l’avant, dos plat, haltères légers sous la poitrine.', 'Ouvre les bras sur les côtés, coudes légèrement pliés, en serrant les omoplates.', 'Redescends lentement.'],
+    erreur: 'Prendre trop lourd et donner de l’élan avec le dos.',
+  },
+  'pullover-sol': {
+    etapes: ['Allongée au sol, genoux pliés, un haltère tenu à deux mains au-dessus de la poitrine.', 'Descends l’haltère derrière la tête, bras presque tendus, jusqu’à frôler le sol.', 'Ramène-le au-dessus de la poitrine en gardant le bas du dos collé au sol.'],
+    erreur: 'Plier les coudes : le mouvement devient un exercice de triceps.',
+  },
   abduction: {
     etapes: ['Assise, dos droit ou légèrement penché en avant.', 'Écarte les jambes en poussant avec l’extérieur des cuisses.', 'Reviens lentement sans laisser claquer la charge.'],
     erreur: 'Aller trop vite et utiliser l’élan.',
@@ -239,6 +271,14 @@ export const TECHNIQUES = {
   'crunch-poulie': {
     etapes: ['À genoux face à la poulie haute, corde derrière la tête.', 'Enroule le dos pour amener les coudes vers les cuisses.', 'Reviens lentement en gardant les hanches fixes.'],
     erreur: 'Tirer avec les bras au lieu d’enrouler le ventre.',
+  },
+  'crunch-leste': {
+    etapes: ['Allongé sur le dos, genoux pliés, un disque ou un haltère tenu contre la poitrine.', 'Enroule le haut du dos pour décoller les épaules, souffle en montant.', 'Redescends lentement sans reposer complètement la tête.'],
+    erreur: 'Tirer sur la nuque ou monter avec l’élan : le bas du dos reste au sol.',
+  },
+  pallof: {
+    etapes: ['De côté par rapport à la poulie (à hauteur de poitrine), poignée tenue à deux mains contre le sternum.', 'Pousse les bras droit devant toi sans laisser la poulie te faire tourner.', 'Tiens 2 s, ramène les mains, puis change de côté.'],
+    erreur: 'Laisser le buste pivoter : tout le travail est de résister à la rotation.',
   },
   'roue-abdos': {
     etapes: ['À genoux, mains sur la roue sous les épaules, dos rond.', 'Roule vers l’avant aussi loin que tu peux sans creuser le dos.', 'Reviens en contractant les abdos.'],

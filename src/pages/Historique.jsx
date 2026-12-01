@@ -24,7 +24,13 @@ export default function Historique() {
     <Page onglets={false}>
       <div className="pt-2"><Retour vers="/" libelle="Accueil" /></div>
       <h1 className="font-titre text-3xl font-bold mt-2 mb-4">Historique</h1>
-      {donnees && !donnees.seances.length && <p className="text-clair">Aucune séance pour l'instant.</p>}
+      {donnees && !donnees.seances.length && (
+        <div className="bg-carte rounded-2xl flex flex-col items-center text-center gap-3 py-8 px-4">
+          <p className="font-semibold">Aucune séance pour l’instant</p>
+          <p className="text-sm text-clair">Tes séances terminées s’afficheront ici, avec leurs séries et tes records.</p>
+          <Link to="/" className="mt-1 h-12 px-5 rounded-xl bg-accent text-[#141414] font-semibold flex items-center">Démarrer une séance</Link>
+        </div>
+      )}
       {groupes.map((g) => {
         const [a, m] = g.cle.split('-').map(Number)
         return (

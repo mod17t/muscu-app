@@ -44,8 +44,13 @@ export function BarreOnglets() {
     <nav className="fixed bottom-0 inset-x-0 z-20 flex border-t border-carte2 bg-[#141518]/95 backdrop-blur px-2 pt-1.5 pb-safe">
       {ONGLETS.map(({ to, label, Ico, fin }) => (
         <NavLink key={to} to={to} end={fin}
-          className={({ isActive }) => `flex-1 flex flex-col items-center gap-1 py-2 text-[11px] ${isActive ? 'text-accent' : 'text-doux'}`}>
-          <Ico />{label}
+          className={({ isActive }) => `flex-1 flex flex-col items-center gap-0.5 py-1.5 text-[11px] font-medium ${isActive ? 'text-accent' : 'text-doux'}`}>
+          {({ isActive }) => (
+            <>
+              <span className={`h-8 w-14 rounded-full flex items-center justify-center transition-colors duration-200 ${isActive ? 'bg-accent/15' : ''}`}><Ico /></span>
+              {label}
+            </>
+          )}
         </NavLink>
       ))}
     </nav>
@@ -56,13 +61,16 @@ export function BarreOnglets() {
 export function Page({ children, titre, droite, onglets = true }) {
   return (
     <div className={`min-h-dvh pt-safe px-5 ${onglets ? 'pb-32' : 'pb-10'}`}>
-      {(titre || droite) && (
-        <header className="flex items-center justify-between gap-3 pt-3 pb-4">
-          {titre && <h1 className="font-titre text-3xl font-bold">{titre}</h1>}
-          {droite}
-        </header>
-      )}
-      {children}
+      {/* Entrée en fondu ; la barre d'onglets reste hors de l'animation pour ne pas bouger. */}
+      <div className="anim-apparition">
+        {(titre || droite) && (
+          <header className="flex items-center justify-between gap-3 pt-3 pb-4">
+            {titre && <h1 className="font-titre text-3xl font-bold">{titre}</h1>}
+            {droite}
+          </header>
+        )}
+        {children}
+      </div>
       {onglets && <BarreOnglets />}
     </div>
   )
@@ -124,8 +132,8 @@ export function Compteur({ libelle, valeur, onChange, pas = 1, min = 0, max = 10
 export function Feuille({ ouverte, onFermer, titre, children }) {
   if (!ouverte) return null
   return (
-    <div className="fixed inset-0 z-40 flex items-end bg-black/60" onClick={onFermer}>
-      <div className="w-full max-h-[85dvh] overflow-y-auto bg-[#16181B] rounded-t-3xl p-5 pb-safe" onClick={(e) => e.stopPropagation()}>
+    <div className="anim-fondu fixed inset-0 z-40 flex items-end bg-black/60 backdrop-blur-[2px]" onClick={onFermer}>
+      <div className="anim-feuille w-full max-h-[85dvh] overflow-y-auto bg-[#16181B] rounded-t-3xl p-5 pb-safe" onClick={(e) => e.stopPropagation()}>
         <div className="mx-auto mb-4 h-1.5 w-10 rounded-full bg-bord" />
         {titre && <h2 className="font-titre text-xl font-bold mb-4">{titre}</h2>}
         {children}
@@ -179,7 +187,7 @@ export function Recherche({ valeur, onChange, placeholder, onEntree, ...p }) {
 export function Toast({ message }) {
   if (!message) return null
   return (
-    <div role="status" className="fixed left-4 right-4 bottom-28 z-30 rounded-2xl bg-[#2C3036] border border-bord px-4 py-3 text-sm shadow-xl">
+    <div role="status" key={message} className="anim-apparition fixed left-4 right-4 bottom-28 z-30 rounded-2xl bg-[#2C3036] border border-bord px-4 py-3 text-sm shadow-xl">
       {message}
     </div>
   )
