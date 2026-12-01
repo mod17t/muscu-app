@@ -1,3 +1,4 @@
+import { useMenu, coursesDuMenu } from './VueMenu'
 import { useState } from 'react'
 import { chercherAliments, formatPrix } from '../../lib/aliments'
 import {
@@ -6,9 +7,10 @@ import {
 } from '../../lib/courses'
 import { synchroBientot } from '../../lib/sync'
 import { jouer } from '../../lib/sons'
-import { Carte, Feuille, BoutonSecondaire, IcoPlus, IcoCheck, IcoCroix, IcoPartage, IcoPanier } from '../../components/ui'
+import { Carte, Feuille, BoutonSecondaire, IcoPlus, IcoCheck, IcoCroix, IcoPartage, IcoPanier, IcoMenu } from '../../components/ui'
 
-export default function VueCourses({ profil, courses, notifier }) {
+export default function VueCourses({ profil, courses, notifier, aller }) {
+  const menu = useMenu(profil.id)
   const [saisie, setSaisie] = useState('')
   const [confirmer, setConfirmer] = useState(false)
   const { groupes, panier } = grouperListe(courses)
@@ -35,6 +37,12 @@ export default function VueCourses({ profil, courses, notifier }) {
     jouer('ajout')
     await ajouterArticles([{ al, qte, unite }])
     apres()
+  }
+  const depuisMenu = async () => {
+    if (!menu) { aller?.('menu'); return }
+    const { ajoutes, placard } = await coursesDuMenu(menu)
+    jouer('ajout')
+    notifier(`${ajoutes} article${ajoutes > 1 ? 's' : ''} du menu ajouté${ajoutes > 1 ? 's' : ''}${placard.length ? `. Vérifie tes placards : ${placard.slice(0, 4).join(', ').toLowerCase()}…` : ''}`)
   }
   const basiques = async () => {
     const n = await ajouterBasiques(profil)
@@ -78,7 +86,10 @@ export default function VueCourses({ profil, courses, notifier }) {
         </div>
       )}
 
-      <div className="flex gap-2 mt-3 mb-5">
+      <BoutonSecondaire className="w-full mt-3 flex items-center justify-center gap-1.5" onClick={depuisMenu}>
+        <IcoMenu taille={18} /> {menu ? 'Ajouter les courses de mon menu' : 'Créer un menu et sa liste'}
+      </BoutonSecondaire>
+      <div className="flex gap-2 mt-2 mb-5">
         <BoutonSecondaire className="flex-1 flex items-center justify-center gap-1.5" onClick={basiques}>
           <IcoPanier taille={18} /> Basiques de la semaine
         </BoutonSecondaire>
@@ -92,8 +103,9 @@ export default function VueCourses({ profil, courses, notifier }) {
       {courses.length === 0 ? (
         <Carte className="text-sm text-clair leading-relaxed">
           <p className="font-semibold text-texte mb-1.5">Ta liste est vide</p>
-          <p>Trois façons de la remplir en quelques secondes :</p>
+          <p>Quatre façons de la remplir en quelques secondes :</p>
           <ul className="mt-1.5 flex flex-col gap-1">
+            <li>• <b>Mon menu</b> : l’appli compose ta semaine et ajoute ce qu’il faut.</li>
             <li>• <b>Basiques de la semaine</b> : tes produits de base d’un coup.</li>
             <li>• Dans <b>Recettes</b> : « Ajouter à ma liste de courses ».</li>
             <li>• Dans <b>Aliments</b> : le bouton + à côté de chaque aliment.</li>

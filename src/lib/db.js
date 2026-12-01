@@ -26,6 +26,11 @@ db.version(3).stores({
   favoris: 'id, dirty',
 })
 
+// v4 : menu de la semaine (un par profil : kader, morgane)
+db.version(4).stores({
+  menus: 'id, dirty',
+})
+
 // Tables synchronisées avec Supabase : nom local -> nom distant + clé primaire.
 export const TABLES_SYNC = {
   exercices: { distant: 'exercices', cle: 'id' },
@@ -37,6 +42,7 @@ export const TABLES_SYNC = {
   pesees: { distant: 'pesees', cle: 'date' },
   courses: { distant: 'courses', cle: 'id' },
   favoris: { distant: 'recettes_favorites', cle: 'id' },
+  menus: { distant: 'menus', cle: 'id' },
 }
 
 export const nouvelId = () => crypto.randomUUID()

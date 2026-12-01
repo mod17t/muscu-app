@@ -68,6 +68,39 @@ const planning = (v) => (v == null || v === '' ? null : typeof v === 'string' &&
 const slug = (v) => (typeof v === 'string' && /^[a-z0-9-]{1,64}$/.test(v) ? v : undefined)
 const booleen = (v) => (v === true || v === 1 ? true : v === false || v === 0 || v == null ? false : undefined)
 
+// Menu de la semaine : 1 à 7 jours ; par jour, une recette (identifiant) ou rien pour
+// chaque repas, et au plus 4 « en plus » [aliment, quantité].
+const CRENEAUX_MENU = ['matin', 'midi', 'collation', 'soir']
+const joursMenu = (v) => {
+  if (!Array.isArray(v) || v.length < 1 || v.length > 7) return undefined
+  const jours = []
+  for (const j of v) {
+    if (!j || typeof j !== 'object' || Array.isArray(j)) return undefined
+    const r = {}
+    for (const c of CRENEAUX_MENU) {
+      const x = j[c] ?? null
+      if (x !== null && slug(x) === undefined) return undefined
+      r[c] = x
+    }
+    const portions = j.portions ?? {}
+    if (!portions || typeof portions !== 'object' || Array.isArray(portions)) return undefined
+    r.portions = {}
+    for (const [c, f] of Object.entries(portions)) {
+      if (!CRENEAUX_MENU.includes(c) || ![1.5, 2].includes(f)) return undefined
+      r.portions[c] = f
+    }
+    const extras = j.extras ?? []
+    if (!Array.isArray(extras) || extras.length > 4) return undefined
+    r.extras = []
+    for (const e of extras) {
+      if (!Array.isArray(e) || e.length !== 2 || slug(e[0]) === undefined || typeof e[1] !== 'number' || !(e[1] > 0 && e[1] <= 5000)) return undefined
+      r.extras.push([e[0], e[1]])
+    }
+    jours.push(r)
+  }
+  return jours
+}
+
 const COMMUN = { updatedAt: horodatage, deleted: (v) => (v === 1 || v === true ? 1 : 0) }
 
 export const SCHEMAS = {
@@ -96,6 +129,7 @@ export const SCHEMAS = {
     unite: parmi(['g', 'ml', 'pc'], false), coche: booleen, ...COMMUN,
   },
   favoris: { id: slug, ...COMMUN },
+  menus: { id: parmi(['kader', 'morgane']), debut: dateIso, jours: joursMenu, graine: entier(0, 4294967295, true), ...COMMUN },
 }
 
 // Règles entre plusieurs champs (les mêmes que les contraintes SQL).
@@ -140,6 +174,7 @@ const DEFAUTS = {
   lignes: { ordre: 0, seriesCibles: 3, reposSecondes: 90 },
   presences: { source: 'MANUEL' },
   courses: { rayon: 'autre', coche: false },
+  menus: { graine: 0 },
 }
 
 // Ligne prête à partir au cloud (champs connus, bornes respectées), ou null si le serveur la refuserait.

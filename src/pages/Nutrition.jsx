@@ -9,8 +9,9 @@ import VueReperes from './nutrition/VueReperes'
 import VueAliments from './nutrition/VueAliments'
 import VueRecettes from './nutrition/VueRecettes'
 import VueCourses from './nutrition/VueCourses'
+import VueMenu, { useMenu } from './nutrition/VueMenu'
 
-const VUES = ['reperes', 'aliments', 'recettes', 'courses']
+const VUES = ['reperes', 'aliments', 'recettes', 'menu', 'courses']
 
 export default function Nutrition() {
   const planning = useLiveQuery(() => lirePlanningActif(), [])
@@ -45,6 +46,7 @@ export default function Nutrition() {
         { id: 'reperes', label: 'Repères' },
         { id: 'aliments', label: 'Aliments' },
         { id: 'recettes', label: 'Recettes' },
+        { id: 'menu', label: 'Menu' },
         { id: 'courses', label: 'Courses', badge: aAcheter || null },
       ]} />
 
@@ -52,9 +54,10 @@ export default function Nutrition() {
       {vue === 'aliments' && <VueAliments profil={profil} courses={courses} notifier={notifier} aller={aller} />}
       {vue === 'recettes' && (
         <VueRecettes key={`${profil.id}-${params.get('r') ?? ''}-${params.get('al') ?? ''}`} profil={profil} favoris={favoris}
-          notifier={notifier} recetteOuverte={params.get('r')} alimentFiltre={params.get('al')} />
+          notifier={notifier} recetteOuverte={params.get('r')} alimentFiltre={params.get('al')} aller={aller} />
       )}
-      {vue === 'courses' && <VueCourses profil={profil} courses={courses} notifier={notifier} />}
+      {vue === 'menu' && <VueMenu key={profil.id} profil={profil} notifier={notifier} aller={aller} />}
+      {vue === 'courses' && <VueCourses profil={profil} courses={courses} notifier={notifier} aller={aller} />}
 
       <Toast message={toast} />
     </Page>

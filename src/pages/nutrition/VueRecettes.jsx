@@ -4,11 +4,11 @@ import { alimentParId, formatQte, formatPrix, normaliserTexte } from '../../lib/
 import { ajouterRecette, basculerFavori } from '../../lib/courses'
 import { synchroBientot } from '../../lib/sync'
 import { jouer } from '../../lib/sons'
-import { Puce, Recherche, IcoDroite, IcoEtoile, IcoHorloge, IcoPanier } from '../../components/ui'
+import { Puce, Recherche, IcoDroite, IcoEtoile, IcoHorloge, IcoPanier, IcoMenu } from '../../components/ui'
 
 const MOMENT_NOM = Object.fromEntries(MOMENTS.map((m) => [m.id, m.nom]))
 
-export default function VueRecettes({ profil, favoris, notifier, recetteOuverte, alimentFiltre }) {
+export default function VueRecettes({ profil, favoris, notifier, recetteOuverte, alimentFiltre, aller }) {
   const base = useMemo(() => recettesPour(profil.id), [profil])
   const [texte, setTexte] = useState('')
   const [moment, setMoment] = useState(null)
@@ -46,6 +46,16 @@ export default function VueRecettes({ profil, favoris, notifier, recetteOuverte,
 
   return (
     <>
+      {aller && (
+        <button type="button" onClick={() => aller('menu')}
+          className="w-full mb-3 flex items-center gap-3 rounded-2xl bg-carte px-4 py-3 text-left border border-accent/30">
+          <IcoMenu taille={22} className="text-accent shrink-0" />
+          <span className="flex-1 min-w-0">
+            <span className="block font-semibold">Mon menu de la semaine</span>
+            <span className="block text-[13px] text-doux">L’appli le compose pour {profil.nom}, puis la liste de courses se fait seule.</span>
+          </span>
+        </button>
+      )}
       <Recherche valeur={texte} onChange={setTexte} placeholder="Chercher une recette ou un ingrédient" />
 
       <div className="flex gap-2 overflow-x-auto -mx-5 px-5 pt-3 no-scrollbar">
