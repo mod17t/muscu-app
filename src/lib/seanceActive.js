@@ -46,9 +46,12 @@ export async function terminerSeance() {
   return nb ? a.seanceId : null
 }
 
-// Programme suivant dans la rotation Upper -> Lower -> Full body.
-export function programmeSuggere(programmes, seances) {
-  const principaux = programmes.filter((p) => p.categorie === 'principal').sort((a, b) => a.ordre - b.ordre)
+// Programme suivant dans la rotation (ex. Haut A -> Bas A -> Haut B -> Bas B).
+// planningId : seules les séances principales de ce planning tournent (sans planning : toutes).
+export function programmeSuggere(programmes, seances, planningId = null) {
+  const principaux = programmes
+    .filter((p) => p.categorie === 'principal' && (!planningId || p.planning === planningId || p.planning == null))
+    .sort((a, b) => a.ordre - b.ordre)
   if (!principaux.length) return programmes[0] ?? null
   const derniere = [...seances].sort((a, b) => b.debut - a.debut).find((s) => principaux.some((p) => p.id === s.programmeId))
   if (!derniere) return principaux[0]

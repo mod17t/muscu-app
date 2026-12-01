@@ -36,6 +36,35 @@ const BRAS = P('prog-bonus-bras', 'bonus', 4)
 const PERSO = P('perso-1', 'perso', 6)
 const TOUS = [BRAS, FULL, PERSO, LOWER, UPPER] // volontairement dans le désordre
 
+describe('programmeSuggere dans un planning', () => {
+  const pl = (id, planning, ordre, categorie = 'principal') => ({ id, nom: id, planning, categorie, ordre })
+  const HA = pl('v4-haut-a', 'v4', 1), BA = pl('v4-bas-a', 'v4', 2), HB = pl('v4-haut-b', 'v4', 3), BB = pl('v4-bas-b', 'v4', 4)
+  const UP = pl('prog-upper', 'ulf', 11), LO = pl('prog-lower', 'ulf', 12), FU = pl('prog-full', 'ulf', 13)
+  const MA = pl('morgane-a', 'morgane', 21)
+  const PERSO_PRINCIPAL = pl('perso-p', null, 30)
+  const BONUS = pl('prog-bonus-bras', 'ulf', 14, 'bonus')
+  const tous = [MA, FU, BB, UP, HA, LO, HB, BA, PERSO_PRINCIPAL, BONUS]
+
+  it('ne fait tourner que les séances principales du planning actif (+ perso sans planning)', () => {
+    expect(programmeSuggere(tous, [], 'v4')).toBe(HA)
+    expect(programmeSuggere(tous, [S(HA.id, 1)], 'v4')).toBe(BA)
+    expect(programmeSuggere(tous, [S(BA.id, 1)], 'v4')).toBe(HB)
+    expect(programmeSuggere(tous, [S(HB.id, 1)], 'v4')).toBe(BB)
+    expect(programmeSuggere(tous, [S(BB.id, 1)], 'v4')).toBe(PERSO_PRINCIPAL)
+    expect(programmeSuggere(tous, [S(PERSO_PRINCIPAL.id, 1)], 'v4')).toBe(HA)
+  })
+  it('les séances d\'un autre planning sont ignorées', () => {
+    expect(programmeSuggere(tous, [S(HA.id, 1), S(UP.id, 2), S(MA.id, 3)], 'v4')).toBe(BA)
+    expect(programmeSuggere(tous, [S(UP.id, 1), S(HA.id, 2)], 'ulf')).toBe(LO)
+  })
+  it('changer de planning repart du début de ce planning', () => {
+    expect(programmeSuggere(tous, [S(HA.id, 1), S(BA.id, 2)], 'ulf')).toBe(UP)
+  })
+  it('sans planning (ancienne version) : tous les principaux tournent', () => {
+    expect(programmeSuggere(tous, [S(BB.id, 1)])).toBe(UP)
+  })
+})
+
 describe('programmeSuggere (rotation Upper -> Lower -> Full body)', () => {
   it('première fois : le premier programme principal par ordre', () => {
     expect(programmeSuggere(TOUS, [])).toBe(UPPER)

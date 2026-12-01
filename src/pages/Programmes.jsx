@@ -5,10 +5,12 @@ import { db, vivants, enregistrer, nouvelId } from '../lib/db'
 import { demarrerSeance, lireSeanceActive, terminerSeance } from '../lib/seanceActive'
 import { synchroBientot } from '../lib/sync'
 import { formatDuree } from '../lib/minuteur'
-import { Page, IcoPlus, IcoDroite, IcoPlay } from '../components/ui'
+import { Page, Feuille, IcoPlus, IcoDroite, IcoPlay } from '../components/ui'
+import ChoixPlanning from '../components/ChoixPlanning'
+import { PLANNINGS, PLANNING_PAR_DEFAUT, lirePlanningActif, choisirPlanning, programmeDuPlanning } from '../lib/programmeDefaut'
 
 const GROUPES = [
-  ['principal', 'Mon programme'],
+  ['principal', null], // titre = nom du planning actif
   ['bonus', 'Séances bonus'],
   ['perso', 'Mes entraînements'],
 ]
@@ -16,17 +18,20 @@ const GROUPES = [
 export default function Programmes() {
   const nav = useNavigate()
   const [ouvert, setOuvert] = useState(null)
+  const [choixOuvert, setChoixOuvert] = useState(false)
 
   const donnees = useLiveQuery(async () => ({
     programmes: vivants(await db.programmes.toArray()).sort((a, b) => a.ordre - b.ordre),
     lignes: vivants(await db.lignes.toArray()),
     exercices: new Map((await db.exercices.toArray()).map((e) => [e.id, e])),
+    planningActif: (await lirePlanningActif()) ?? PLANNING_PAR_DEFAUT,
   }), [])
+  const planning = PLANNINGS[donnees?.planningActif ?? PLANNING_PAR_DEFAUT]
 
   const creer = async () => {
     const id = nouvelId()
     const ordre = (donnees?.programmes.reduce((m, p) => Math.max(m, p.ordre), 0) ?? 0) + 1
-    await enregistrer('programmes', { id, nom: 'Nouvel entraînement', categorie: 'perso', ordre, duree: '' })
+    await enregistrer('programmes', { id, nom: 'Nouvel entraînement', planning: null, categorie: 'perso', ordre, duree: '' })
     synchroBientot()
     nav(`/programmes/${id}`)
   }
@@ -42,8 +47,19 @@ export default function Programmes() {
     <Page titre="Programmes" droite={
       <button type="button" aria-label="Créer un entraînement" onClick={creer} className="w-11 h-11 rounded-xl bg-accent text-[#141414] flex items-center justify-center"><IcoPlus taille={22} /></button>
     }>
-      {donnees && GROUPES.map(([cat, titre]) => {
-        const progs = donnees.programmes.filter((p) => (p.categorie ?? 'perso') === cat)
+      {donnees && (
+        <button type="button" onClick={() => setChoixOuvert(true)} className="w-full mb-6 bg-carte rounded-2xl p-4 flex items-center justify-between gap-3 text-left">
+          <span>
+            <span className="block text-[13px] text-doux">Mon planning</span>
+            <span className="block font-titre text-xl font-bold">{planning.nom}</span>
+            <span className="block text-[13px] text-doux">{planning.jours} séances par semaine · {planning.semaine}</span>
+          </span>
+          <span className="text-sm font-semibold text-accent shrink-0">Changer</span>
+        </button>
+      )}
+      {donnees && GROUPES.map(([cat, titreGroupe]) => {
+        const titre = titreGroupe ?? planning.nom
+        const progs = donnees.programmes.filter((p) => (p.categorie ?? 'perso') === cat && programmeDuPlanning(p, planning.id))
         if (!progs.length && cat !== 'perso') return null
         return (
           <section key={cat} className="mb-6">
@@ -92,6 +108,9 @@ export default function Programmes() {
         )
       })}
       <button type="button" onClick={() => lancer(null)} className="w-full h-12 text-doux text-sm">Démarrer une séance libre</button>
+      <Feuille ouverte={choixOuvert} onFermer={() => setChoixOuvert(false)} titre="Choisir mon planning">
+        <ChoixPlanning actif={planning.id} onChoisir={async (id) => { await choisirPlanning(id); setChoixOuvert(false); setOuvert(null) }} />
+      </Feuille>
     </Page>
   )
 }

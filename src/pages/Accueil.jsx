@@ -5,6 +5,8 @@ import { db, vivants, dateDuJour } from '../lib/db'
 import { demarrerSeance, lireSeanceActive, programmeSuggere } from '../lib/seanceActive'
 import { statutDuJour, joursDeLaSemaine, dateLisible } from '../lib/stats'
 import { Page, Carte, IcoPlay, IcoReglages } from '../components/ui'
+import ChoixPlanning from '../components/ChoixPlanning'
+import { PLANNINGS, lirePlanningActif, choisirPlanning, programmeDuPlanning } from '../lib/programmeDefaut'
 
 const STYLE_JOUR = {
   PRESENT: 'bg-accent text-[#141414] font-semibold',
@@ -28,13 +30,29 @@ export default function Accueil() {
     const presences = vivants(await db.presences.toArray())
     const lignes = vivants(await db.lignes.toArray())
     const pesees = vivants(await db.pesees.toArray()).sort((a, b) => b.date.localeCompare(a.date))
-    return { programmes, seances, presences, lignes, dernierePesee: pesees[0] ?? null }
+    const planningActif = await lirePlanningActif()
+    return { programmes, seances, presences, lignes, dernierePesee: pesees[0] ?? null, planningActif }
   }, [])
 
   const nomsExos = useNomsExercices()
   if (!donnees) return <Page />
-  const { programmes, seances, presences, lignes, dernierePesee } = donnees
-  const suggere = programmeSuggere(programmes, seances)
+  const { programmes, seances, presences, lignes, dernierePesee, planningActif } = donnees
+
+  // Premier lancement : on choisit son planning avant tout.
+  if (!planningActif) {
+    return (
+      <Page>
+        <header className="pt-3 pb-5">
+          <p className="text-sm text-doux">Bienvenue</p>
+          <h1 className="font-titre text-3xl font-bold">Choisis ton planning</h1>
+        </header>
+        <ChoixPlanning actif={null} onChoisir={(id) => choisirPlanning(id)} />
+      </Page>
+    )
+  }
+
+  const planning = PLANNINGS[planningActif]
+  const suggere = programmeSuggere(programmes, seances, planningActif)
   const lignesSuggere = lignes.filter((l) => l.programmeId === suggere?.id).sort((a, b) => a.ordre - b.ordre)
 
   const auj = dateDuJour()
@@ -45,8 +63,12 @@ export default function Accueil() {
   const nbMois = new Set(seances.filter((s) => s.date.startsWith(mois)).map((s) => s.date)).size
   const derniere = [...seances].filter((s) => s.fin).sort((a, b) => b.debut - a.debut)[0]
   const joursSansPesee = dernierePesee ? Math.floor((new Date(auj) - new Date(dernierePesee.date)) / 86400000) : null
-  const rappelPesee = joursSansPesee === null || joursSansPesee >= 7
-  const faitesSemaine = new Set(seances.filter((s) => semaine.includes(s.date) && programmes.find((p) => p.id === s.programmeId)?.categorie === 'principal').map((s) => s.programmeId)).size
+  // Rappel de pesée seulement pour un planning avec un objectif de poids.
+  const rappelPesee = Boolean(planning.objectifPoids) && (joursSansPesee === null || joursSansPesee >= 7)
+  const faitesSemaine = new Set(seances.filter((s) => {
+    const p = programmes.find((x) => x.id === s.programmeId)
+    return semaine.includes(s.date) && p?.categorie === 'principal' && programmeDuPlanning(p, planningActif)
+  }).map((s) => s.programmeId)).size
 
   const lancer = async (id) => {
     await demarrerSeance(id)
@@ -73,10 +95,10 @@ export default function Accueil() {
           <div className="flex items-center justify-between gap-2">
             <span className="font-titre text-2xl font-bold">{suggere.nom}</span>
             {suggere.categorie === 'principal' && (
-              <span className="text-xs text-accent-clair bg-[#3A2412] px-2.5 py-1 rounded-full whitespace-nowrap">Séance {Math.min(faitesSemaine + 1, 3)} / 3</span>
+              <span className="text-xs text-accent-clair bg-[#3A2412] px-2.5 py-1 rounded-full whitespace-nowrap">Séance {Math.min(faitesSemaine + 1, planning.jours)} / {planning.jours}</span>
             )}
           </div>
-          <p className="text-sm text-doux">{lignesSuggere.length} exercices{suggere.duree ? ` · ${suggere.duree}` : ''}</p>
+          <p className="text-sm text-doux">{planning.nom} · {lignesSuggere.length} exercices{suggere.duree ? ` · ${suggere.duree}` : ''}</p>
           <p className="text-sm text-clair leading-relaxed">{lignesSuggere.map((l) => nomsExos.get(l.exerciceId)).filter(Boolean).join(', ')}</p>
           <button type="button" onClick={() => lancer(suggere.id)} className="h-16 rounded-2xl bg-accent text-[#141414] text-lg font-semibold flex items-center justify-center gap-2.5">
             <IcoPlay taille={22} />Démarrer la séance
@@ -84,6 +106,8 @@ export default function Accueil() {
           <Link to="/programmes" className="self-center text-sm text-doux py-1.5">Choisir une autre séance</Link>
         </Carte>
       ) : null}
+
+      {planning.conseil && <p className="mt-3 text-[13px] text-doux leading-relaxed">{planning.conseil}</p>}
 
       <section className="mt-6">
         <div className="flex items-baseline justify-between mb-2.5">

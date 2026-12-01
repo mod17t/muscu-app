@@ -3,6 +3,7 @@ import { useSearchParams } from 'react-router-dom'
 import { useLiveQuery } from 'dexie-react-hooks'
 import { db, vivants, enregistrer, supprimer, dateDuJour } from '../lib/db'
 import { synchroBientot } from '../lib/sync'
+import { PLANNINGS, PLANNING_PAR_DEFAUT, lirePlanningActif } from '../lib/programmeDefaut'
 import { unRM, arrondi, formatKg, resumeSerie, dateLisible } from '../lib/stats'
 import { Page, Carte, Puce, Compteur, BoutonPrincipal, IcoCorbeille } from '../components/ui'
 
@@ -157,11 +158,12 @@ function Courbe({ points, unite }) {
 }
 
 // --- Poids de corps (classe Pesee) ---
-const OBJECTIF = { min: 0.5, max: 1 } // kg par mois, page Notion « Physique en V »
 
 function VuePoids() {
   const auj = dateDuJour()
   const pesees = useLiveQuery(async () => vivants(await db.pesees.toArray()).sort((a, b) => a.date.localeCompare(b.date)), [])
+  // Objectif de poids du planning actif (prise de muscle) ; aucun pour le planning Morgane.
+  const OBJECTIF = useLiveQuery(async () => PLANNINGS[(await lirePlanningActif()) ?? PLANNING_PAR_DEFAUT]?.objectifPoids ?? null, [])
   const [saisie, setSaisie] = useState(null)
   if (!pesees) return null
 
@@ -186,7 +188,7 @@ function VuePoids() {
     const jours = Math.max(1, (new Date(fin.date) - new Date(debut.date)) / 86400000)
     if (debut !== fin) tendance = { ecart: fin.poidsKg - debut.poidsKg, parMois: ((fin.poidsKg - debut.poidsKg) / jours) * 30, jours: Math.round(jours) }
   }
-  const verdict = !tendance ? null
+  const verdict = !tendance || !OBJECTIF ? null
     : tendance.parMois < OBJECTIF.min ? { texte: 'En dessous de ton objectif', couleur: 'text-accent-clair' }
       : tendance.parMois > OBJECTIF.max ? { texte: 'Au-dessus de ton objectif', couleur: 'text-accent-clair' }
         : { texte: 'Dans ton objectif', couleur: 'text-[#8FE3B0]' }

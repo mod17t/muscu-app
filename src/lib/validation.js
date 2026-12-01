@@ -59,12 +59,17 @@ export const estDateValide = (v) => dateIso(v) !== undefined
 
 const id = texte(64, true)
 const horodatage = entier(0, 8.64e15, true)
+// Identifiant de planning (v4, ulf, morgane…) ou null = programme perso, comme la contrainte SQL.
+const planning = (v) => (v == null || v === '' ? null : typeof v === 'string' && /^[a-z0-9-]{1,40}$/.test(v) ? v : undefined)
 
 const COMMUN = { updatedAt: horodatage, deleted: (v) => (v === 1 || v === true ? 1 : 0) }
 
 export const SCHEMAS = {
   exercices: { id, nom: texte(100, true), muscle: texte(60), type: parmi(['charge', 'corps', 'duree']), ...COMMUN },
-  programmes: { id, nom: texte(100, true), categorie: parmi(['principal', 'bonus', 'perso']), ordre: entier(0, 100000, true), duree: texte(40), ...COMMUN },
+  programmes: {
+    id, nom: texte(100, true), planning, categorie: parmi(['principal', 'bonus', 'perso']), ordre: entier(0, 100000, true),
+    duree: texte(40), ...COMMUN,
+  },
   lignes: {
     id, programmeId: id, exerciceId: id, ordre: entier(0, 100000, true), seriesCibles: entier(1, 50, true),
     repsCibles: texte(30), reposSecondes: entier(0, 3600, true), ...COMMUN,

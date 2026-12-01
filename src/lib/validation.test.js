@@ -5,7 +5,7 @@ import { valider, normaliser, preparerEnvoi, estDateValide, SCHEMAS, TAILLE_MAX_
 const base = { updatedAt: 1764500000000, deleted: 0 }
 const OK = {
   exercices: { id: 'squat', nom: 'Squat', muscle: 'Quadriceps', type: 'charge', ...base },
-  programmes: { id: 'prog-upper', nom: 'Upper body', categorie: 'principal', ordre: 1, duree: '≈ 85 min', ...base },
+  programmes: { id: 'prog-upper', nom: 'Upper body', planning: 'ulf', categorie: 'principal', ordre: 1, duree: '≈ 85 min', ...base },
   lignes: { id: 'prog-upper-1', programmeId: 'prog-upper', exerciceId: 'squat', ordre: 1, seriesCibles: 4, repsCibles: '6-10', reposSecondes: 150, ...base },
   seances: { id: 's1', date: '2026-11-30', programmeId: 'prog-upper', nomProgramme: 'Upper body', debut: 1764500000000, fin: 1764505000000, note: 'Bonne séance', ...base },
   series: { id: 'r1', seanceId: 's1', exerciceId: 'squat', numero: 1, poidsKg: 82.5, reps: 8, dureeS: null, faiteA: 1764500100000, ...base },
@@ -213,6 +213,20 @@ describe('limites d\'import', () => {
   })
 })
 
+describe('planning d\'un programme', () => {
+  it('identifiant simple, ou null pour un entraînement perso', () => {
+    for (const planning of ['v4', 'ulf', 'morgane', 'mon-planning-2']) expect(valider('programmes', avec('programmes', { planning })).planning).toBe(planning)
+    expect(valider('programmes', avec('programmes', { planning: null })).planning).toBeNull()
+    expect(valider('programmes', avec('programmes', { planning: '' })).planning).toBeNull()
+    expect(valider('programmes', sans('programmes', 'planning')).planning).toBeNull()
+  })
+  it('refuse un planning piégé ou mal formé', () => {
+    for (const planning of ['<script>', 'ULF', 'v4 ', 'a'.repeat(41), 'é', 4, ['v4'], { id: 'v4' }]) {
+      expect(valider('programmes', avec('programmes', { planning }))).toBeNull()
+    }
+  })
+})
+
 describe('textes Unicode', () => {
   it('compte les caractères comme Postgres (un emoji = 1)', () => {
     expect(valider('exercices', avec('exercices', { nom: '💪'.repeat(100) }))).not.toBeNull()
@@ -274,5 +288,17 @@ describe('preparerEnvoi (ligne prête pour le cloud)', () => {
     expect(preparerEnvoi('series', avec('series', { poidsKg: -1 }))).toBeNull()
     expect(preparerEnvoi('inconnue', {})).toBeNull()
     expect(preparerEnvoi('series', null)).toBeNull()
+  })
+})
+
+describe('planning des programmes', () => {
+  const p = { id: 'x', nom: 'X', categorie: 'perso', ordre: 0, updatedAt: 1, deleted: 0 }
+  it('accepte un identifiant de planning ou rien (programme perso)', () => {
+    expect(valider('programmes', { ...p, planning: 'morgane' }).planning).toBe('morgane')
+    expect(valider('programmes', { ...p }).planning).toBeNull()
+    expect(valider('programmes', { ...p, planning: '' }).planning).toBeNull()
+  })
+  it('refuse un planning mal formé (comme la contrainte SQL)', () => {
+    for (const planning of ['Morgane', 'a b', 'x'.repeat(41), '<script>', 5]) expect(valider('programmes', { ...p, planning })).toBeNull()
   })
 })

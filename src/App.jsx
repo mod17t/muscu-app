@@ -9,6 +9,7 @@ import ProgrammeEdition from './pages/ProgrammeEdition'
 import Historique from './pages/Historique'
 import SeanceDetail from './pages/SeanceDetail'
 import Reglages from './pages/Reglages'
+import Nutrition from './pages/Nutrition'
 import NouveauMotDePasse from './pages/NouveauMotDePasse'
 import { ROUTE_RECUPERATION } from './lib/auth'
 
@@ -25,6 +26,7 @@ export default function App() {
         <Route path="/historique" element={<Historique />} />
         <Route path="/historique/:id" element={<SeanceDetail />} />
         <Route path="/reglages" element={<Reglages />} />
+        <Route path="/nutrition" element={<Nutrition />} />
         <Route path={ROUTE_RECUPERATION} element={<NouveauMotDePasse />} />
         <Route path="*" element={<Navigate to="/" replace />} />
       </Routes>

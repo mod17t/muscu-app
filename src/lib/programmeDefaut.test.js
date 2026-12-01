@@ -1,7 +1,7 @@
 import 'fake-indexeddb/auto'
 import { describe, it, expect, beforeEach } from 'vitest'
 import { db, enregistrer, supprimer, lireMeta, ecrireMeta } from './db'
-import { installerProgrammeDefaut } from './programmeDefaut'
+import { installerProgrammeDefaut, PLANNINGS, lirePlanningActif, choisirPlanning, programmeDuPlanning } from './programmeDefaut'
 import { valider } from './validation'
 
 beforeEach(async () => {
@@ -9,17 +9,31 @@ beforeEach(async () => {
 })
 
 describe('programme par défaut', () => {
-  it('installe les 5 programmes (Upper, Lower, Full body, Bonus bras, Bonus abdos)', async () => {
+  it('installe les 3 plannings : V-Taper 4 jours, Upper Lower Full, Morgane', async () => {
     await installerProgrammeDefaut()
     const progs = (await db.programmes.toArray()).sort((a, b) => a.ordre - b.ordre)
-    expect(progs.map((p) => [p.id, p.nom, p.categorie, p.ordre])).toEqual([
-      ['prog-upper', 'Upper body', 'principal', 1],
-      ['prog-lower', 'Lower body', 'principal', 2],
-      ['prog-full', 'Full body', 'principal', 3],
-      ['prog-bonus-bras', 'Bonus bras', 'bonus', 4],
-      ['prog-bonus-abdos', 'Bonus abdos', 'bonus', 5],
+    expect(progs.map((p) => [p.id, p.planning, p.categorie])).toEqual([
+      ['v4-haut-a', 'v4', 'principal'],
+      ['v4-bas-a', 'v4', 'principal'],
+      ['v4-haut-b', 'v4', 'principal'],
+      ['v4-bas-b', 'v4', 'principal'],
+      ['prog-upper', 'ulf', 'principal'],
+      ['prog-lower', 'ulf', 'principal'],
+      ['prog-full', 'ulf', 'principal'],
+      ['prog-bonus-bras', 'ulf', 'bonus'],
+      ['prog-bonus-abdos', 'ulf', 'bonus'],
+      ['morgane-a', 'morgane', 'principal'],
+      ['morgane-b', 'morgane', 'principal'],
+      ['morgane-c', 'morgane', 'principal'],
+      ['morgane-bonus', 'morgane', 'bonus'],
     ])
     expect(await lireMeta('programmeDefautInstalle')).toBe(true)
+    expect(await lireMeta('versionProgrammes')).toBe(2)
+    // Chaque planning a autant de séances principales que de jours annoncés.
+    for (const pl of Object.values(PLANNINGS)) {
+      expect(progs.filter((p) => p.planning === pl.id && p.categorie === 'principal')).toHaveLength(pl.jours)
+      for (const b of pl.bonus) expect(progs.some((p) => p.id === b)).toBe(true)
+    }
   })
 
   it('lignes : bon nombre par programme, ordre 1..n, id fixes, exercices existants', async () => {
@@ -28,7 +42,11 @@ describe('programme par défaut', () => {
     const exos = new Set((await db.exercices.toArray()).map((e) => e.id))
     const nb = {}
     for (const l of lignes) nb[l.programmeId] = (nb[l.programmeId] ?? 0) + 1
-    expect(nb).toEqual({ 'prog-upper': 8, 'prog-lower': 7, 'prog-full': 9, 'prog-bonus-bras': 4, 'prog-bonus-abdos': 4 })
+    expect(nb).toEqual({
+      'v4-haut-a': 7, 'v4-bas-a': 7, 'v4-haut-b': 9, 'v4-bas-b': 7,
+      'prog-upper': 8, 'prog-lower': 7, 'prog-full': 9, 'prog-bonus-bras': 4, 'prog-bonus-abdos': 4,
+      'morgane-a': 6, 'morgane-b': 7, 'morgane-c': 6, 'morgane-bonus': 5,
+    })
     for (const l of lignes) {
       expect(exos.has(l.exerciceId)).toBe(true)
       expect(l.id).toBe(`${l.programmeId}-${l.ordre}`)
@@ -39,18 +57,42 @@ describe('programme par défaut', () => {
     }
     expect(await db.lignes.get('prog-upper-1')).toMatchObject({ exerciceId: 'inc-halteres', seriesCibles: 4, repsCibles: '6-10', reposSecondes: 150 })
     expect(await db.lignes.get('prog-bonus-abdos-3')).toMatchObject({ exerciceId: 'gainage', repsCibles: '30-60 s' })
+    expect(await db.lignes.get('morgane-a-1')).toMatchObject({ exerciceId: 'hip-thrust', seriesCibles: 4 })
   })
 
-  it('27 exercices avec un type valide (gainage en durée, tractions au poids du corps)', async () => {
+  it('41 exercices avec un type valide (gainage en durée, tractions et pompes au poids du corps)', async () => {
     await installerProgrammeDefaut()
     const exos = await db.exercices.toArray()
-    expect(exos).toHaveLength(27)
-    expect(new Set(exos.map((e) => e.nom)).size).toBe(27)
+    expect(exos).toHaveLength(41)
+    expect(new Set(exos.map((e) => e.nom)).size).toBe(41)
     expect((await db.exercices.get('gainage')).type).toBe('duree')
     expect((await db.exercices.get('gainage-lat')).type).toBe('duree')
     expect((await db.exercices.get('tractions')).type).toBe('corps')
+    expect((await db.exercices.get('pompes')).type).toBe('corps')
     expect((await db.exercices.get('releves-jambes')).type).toBe('corps')
     expect((await db.exercices.get('squat')).type).toBe('charge')
+  })
+
+  it('v1 -> v2 : les programmes Notion déjà installés rejoignent « Upper Lower Full » sans perdre leurs modifications', async () => {
+    await db.programmes.put({ id: 'prog-upper', nom: 'Mon Upper', categorie: 'principal', ordre: 1, duree: '', updatedAt: 9, dirty: 0, deleted: 0 })
+    await ecrireMeta('programmeDefautInstalle', true)
+    await installerProgrammeDefaut()
+    expect(await db.programmes.get('prog-upper')).toMatchObject({ nom: 'Mon Upper', planning: 'ulf', dirty: 1 })
+    expect(await db.programmes.get('v4-haut-a')).toBeTruthy()
+  })
+
+  it('planning actif : choix, lecture, programmes visibles', async () => {
+    await installerProgrammeDefaut()
+    expect(await lirePlanningActif()).toBeNull()
+    await choisirPlanning('morgane')
+    expect(await lirePlanningActif()).toBe('morgane')
+    await expect(choisirPlanning('inconnu')).rejects.toThrow()
+    const progs = await db.programmes.toArray()
+    const visibles = (pl) => progs.filter((p) => programmeDuPlanning(p, pl)).map((p) => p.id).sort()
+    expect(visibles('morgane')).toEqual(['morgane-a', 'morgane-b', 'morgane-bonus', 'morgane-c'])
+    expect(visibles('v4')).toEqual(['prog-bonus-abdos', 'prog-bonus-bras', 'v4-bas-a', 'v4-bas-b', 'v4-haut-a', 'v4-haut-b'])
+    expect(programmeDuPlanning({ id: 'x', planning: null }, 'morgane')).toBe(true)
+    expect(PLANNINGS.morgane.objectifPoids).toBeNull()
   })
 
   it('updatedAt = 0 (le cloud gagne), dirty = 1 (à envoyer), deleted = 0', async () => {
@@ -72,16 +114,16 @@ describe('programme par défaut', () => {
     const upper = await db.programmes.get('prog-upper')
     await enregistrer('programmes', { ...upper, nom: 'Upper V2' })
     await installerProgrammeDefaut()
-    expect(await db.programmes.count()).toBe(5)
-    expect(await db.lignes.count()).toBe(32)
-    expect(await db.exercices.count()).toBe(27)
+    expect(await db.programmes.count()).toBe(13)
+    expect(await db.lignes.count()).toBe(86)
+    expect(await db.exercices.count()).toBe(41)
     expect((await db.programmes.get('prog-upper')).nom).toBe('Upper V2')
   })
 
   it('appels en parallèle (StrictMode, double onglet) : pas de doublon', async () => {
     await Promise.all([installerProgrammeDefaut(), installerProgrammeDefaut(), installerProgrammeDefaut()])
-    expect(await db.programmes.count()).toBe(5)
-    expect(await db.lignes.count()).toBe(32)
+    expect(await db.programmes.count()).toBe(13)
+    expect(await db.lignes.count()).toBe(86)
   })
 
   it('sans le drapeau (ex. après une synchro) : ne recrée pas un programme modifié ou supprimé', async () => {
