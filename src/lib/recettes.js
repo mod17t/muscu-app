@@ -152,6 +152,23 @@ const BRUTES = [
   r('salade-pates-mozza', 'Salade de pâtes, poulet, mozzarella', 'tous', 'repas', 15, 1,
     [['pates-completes', 80], ['poulet', 100], ['tomate', 150], ['mozzarella', 60], ['salade', 30], ['huile-olive', 1, 'cs']],
     ['Fais cuire les pâtes et le poulet, laisse refroidir.', 'Coupe tomates et mozzarella.', 'Mélange tout avec l’huile, sel et poivre.', 'Parfait en boîte pour le lendemain.']),
+
+  // ---------- Petits prix, gros apports (menus à 50 € la semaine) ----------
+  r('cuisses-poulet-riz', 'Hauts de cuisse rôtis, riz et haricots verts', 'tous', 'repas', 35, 1,
+    [['cuisse-poulet', 200], ['riz', 110], ['haricots-verts', 150], ['huile-olive', 1, 'cc'], ['epices', 1, 'cc']],
+    ['Assaisonne les hauts de cuisse (épices, un filet d’huile).', 'Au four 30 min à 200 °C.', 'Pendant ce temps, fais cuire le riz et les haricots verts.', 'Sers ensemble. Moins cher que le blanc, plus moelleux.']),
+  r('pates-oeufs-epinards', 'Pâtes aux œufs, épinards et emmental', 'tous', 'repas', 15, 1,
+    [['pates', 140], ['oeufs', 3], ['epinards', 150], ['emmental', 25], ['epices', 1, 'cc']],
+    ['Fais cuire les pâtes.', 'Bats les œufs avec l’emmental et du poivre.', 'Égoutte les pâtes, remets-les dans la casserole hors du feu avec les épinards.', 'Verse les œufs et mélange vite : ils cuisent avec la chaleur des pâtes.']),
+  r('riz-lentilles-oeuf', 'Riz, lentilles et œufs au plat', 'tous', 'repas', 25, 1,
+    [['riz', 90], ['lentilles', 70], ['oeufs', 2], ['oignon', 0.5], ['carotte', 100], ['huile-colza', 1, 'cs'], ['epices', 1, 'cc']],
+    ['Fais cuire lentilles et riz ensemble 20 min dans l’eau salée (ou séparément).', 'Fais revenir l’oignon et la carotte en dés dans l’huile avec les épices.', 'Mélange avec le riz et les lentilles.', 'Ajoute deux œufs au plat sur le dessus.']),
+  r('porridge-proteine', 'Porridge protéiné au fromage blanc', 'kader', 'matin', 7, 1,
+    [['avoine', 100], ['lait-entier', 300], ['fb-0', 150], ['banane', 1]],
+    ['Fais chauffer les flocons dans le lait 4 à 5 min en remuant.', 'Hors du feu, ajoute le fromage blanc.', 'Coupe la banane par-dessus.']),
+  r('tartines-cacahuete-lait', 'Tartines beurre de cacahuète et verre de lait', 'kader', 'collation', 3, 1,
+    [['pain-complet', 80], ['beurre-cacahuete', 30], ['lait-entier', 300]],
+    ['Tartine le pain de beurre de cacahuète.', 'Avec un grand verre de lait : simple, pas cher, efficace.']),
 ]
 
 // Calcul des apports et du prix d'une recette, par portion.

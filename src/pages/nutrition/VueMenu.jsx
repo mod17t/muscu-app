@@ -4,7 +4,7 @@ import { db, enregistrer, supprimer, dateDuJour } from '../../lib/db'
 import { recetteParId, recettesPour } from '../../lib/recettes'
 import { alimentParId, formatQte, formatPrix, normaliserTexte } from '../../lib/aliments'
 import {
-  CRENEAUX, CIBLES, JOURS_POSSIBLES, genererMenu, changerRecette, poserRecette, menuVide,
+  CRENEAUX, CIBLES, JOURS_POSSIBLES, BUDGET_SEMAINE, budgetPour, genererMenu, changerRecette, poserRecette, menuVide,
   totalJour, resumeMenu, articlesDuMenu, dateDuJourMenu, portionDe, nouvelleGraine,
 } from '../../lib/menus'
 import { ajouterArticles } from '../../lib/courses'
@@ -34,7 +34,6 @@ export function useMenu(profilId) {
 export default function VueMenu({ profil, notifier, aller }) {
   const menu = useMenu(profil.id)
   const [nbJours, setNbJours] = useState(7)
-  const [petitBudget, setPetitBudget] = useState(false)
   const [remplacer, setRemplacer] = useState(false)
   const [choix, setChoix] = useState(null) // { d, creneau }
 
@@ -45,7 +44,7 @@ export default function VueMenu({ profil, notifier, aller }) {
   const generer = async () => {
     jouer('ajout')
     setRemplacer(false)
-    await sauver(genererMenu({ profilId: profil.id, nbJours, petitBudget, graine: nouvelleGraine(), precedent: menu, debut: dateDuJour() }))
+    await sauver(genererMenu({ profilId: profil.id, nbJours, graine: nouvelleGraine(), precedent: menu, debut: dateDuJour() }))
   }
   const aLaMain = async () => {
     jouer('clic')
@@ -63,10 +62,10 @@ export default function VueMenu({ profil, notifier, aller }) {
       <Carte className="flex flex-col gap-3">
         <h2 className="font-titre text-xl font-bold">Ton menu de la semaine</h2>
         <p className="text-sm text-clair leading-relaxed">
-          L’appli compose un menu pour {profil.nom} : 4 repas par jour, environ {nombre(cible.kcal)} kcal et {cible.prot} g de protéines.
-          Un menu différent à chaque fois. Tu changes ce que tu veux, puis ta liste de courses se remplit en un appui.
+          L’appli compose un menu pour {profil.nom} : 4 repas par jour, au moins {nombre(cible.kcal)} kcal et {cible.prot} g de protéines chaque jour,
+          pour {BUDGET_SEMAINE} € de courses maximum la semaine. Un menu différent à chaque fois. Tu changes ce que tu veux, puis ta liste de courses se remplit en un appui.
         </p>
-        <Options nbJours={nbJours} setNbJours={setNbJours} petitBudget={petitBudget} setPetitBudget={setPetitBudget} />
+        <Options nbJours={nbJours} setNbJours={setNbJours} />
         <BoutonPrincipal onClick={generer}>Créer mon menu</BoutonPrincipal>
         <button type="button" onClick={aLaMain} className="h-11 text-[15px] font-semibold text-clair">Le faire moi-même</button>
       </Carte>
@@ -80,9 +79,15 @@ export default function VueMenu({ profil, notifier, aller }) {
         <div>
           <h2 className="font-titre text-xl font-bold">Menu de {profil.nom} · {menu.jours.length} jours</h2>
           <p className="text-[13px] text-doux mt-1">
-            {resume.repas ? <>≈ {nombre(resume.kcal)} kcal et {resume.prot} g de protéines par jour · ≈ {formatPrix(resume.prix)} au total</> : 'Choisis tes recettes jour par jour.'}
+            {resume.repas ? <>≈ {nombre(resume.kcal)} kcal et {resume.prot} g de protéines par jour en moyenne</> : 'Choisis tes recettes jour par jour.'}
           </p>
         </div>
+        {resume.repas > 0 && (
+          <div className={`rounded-2xl px-4 py-3 text-sm ${resume.dansLeBudget ? 'bg-ok/10 text-[#8FE3B0]' : 'bg-[#3A2E10] text-[#FFD66B]'}`}>
+            <span className="font-semibold">Courses ≈ {formatPrix(resume.prix)}</span> · budget {formatPrix(resume.budget)}
+            {!resume.dansLeBudget && <span className="block text-[13px] mt-0.5">Au-dessus du budget : touche ↻ sur un plat cher, ou compose un nouveau menu.</span>}
+          </div>
+        )}
         <BoutonPrincipal onClick={courses} disabled={!resume.repas}><IcoPanier taille={20} />Faire ma liste de courses</BoutonPrincipal>
         <div className="flex gap-2">
           <BoutonSecondaire className="flex-1 h-12 flex items-center justify-center gap-1.5" onClick={() => setRemplacer(true)}><IcoRafraichir taille={18} />Nouveau menu</BoutonSecondaire>
@@ -125,11 +130,11 @@ export default function VueMenu({ profil, notifier, aller }) {
           )
         })}
       </div>
-      <p className="text-xs text-doux mb-2">« × 1,5 » : une portion et demie, pour atteindre tes repères. Touche un repas pour le choisir toi-même, ou ↻ pour une autre idée.</p>
+      <p className="text-xs text-doux mb-2">« × 1,5 » : une portion et demie, pour atteindre tes apports. Touche un repas pour le choisir toi-même, ou ↻ pour une autre idée dans le budget. Prix indicatifs (marques distributeur), hors produits de placard.</p>
 
       <Feuille ouverte={remplacer} onFermer={() => setRemplacer(false)} titre="Nouveau menu">
         <p className="text-sm text-clair mb-3">Ton menu actuel sera remplacé par un nouveau, différent.</p>
-        <Options nbJours={nbJours} setNbJours={setNbJours} petitBudget={petitBudget} setPetitBudget={setPetitBudget} />
+        <Options nbJours={nbJours} setNbJours={setNbJours} />
         <div className="flex flex-col gap-2 mt-4">
           <BoutonPrincipal onClick={generer}>Composer un nouveau menu</BoutonPrincipal>
           <BoutonSecondaire className="h-12" onClick={async () => { setRemplacer(false); await aLaMain() }}>Repartir d’un menu vide</BoutonSecondaire>
@@ -146,11 +151,13 @@ export default function VueMenu({ profil, notifier, aller }) {
   )
 }
 
-function Options({ nbJours, setNbJours, petitBudget, setPetitBudget }) {
+function Options({ nbJours, setNbJours }) {
   return (
-    <div className="flex flex-wrap gap-2">
-      {JOURS_POSSIBLES.map((n) => <Puce key={n} actif={nbJours === n} onClick={() => setNbJours(n)}>{n} jours</Puce>)}
-      <Puce actif={petitBudget} onClick={() => setPetitBudget(!petitBudget)}>Petit budget</Puce>
+    <div>
+      <div className="flex flex-wrap gap-2">
+        {JOURS_POSSIBLES.map((n) => <Puce key={n} actif={nbJours === n} onClick={() => setNbJours(n)}>{n} jours</Puce>)}
+      </div>
+      <p className="text-[12px] text-doux mt-2">Budget courses : {formatPrix(budgetPour(nbJours))} maximum pour {nbJours} jours.</p>
     </div>
   )
 }

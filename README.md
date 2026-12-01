@@ -6,9 +6,9 @@ Une appli web installable sur l'iPhone, sans passer par l'App Store, pour suivre
 - **Cloud** : synchro automatique avec Supabase dès qu'il y a du réseau. Tu retrouves tout sur un autre téléphone.
 - **7 plannings au choix** : V-Taper 4 jours, Upper Lower Full, Morgane, Morgane Gym Kley (haltères seulement), Push Pull Legs, Express 45 min, Sans matériel — et tes propres entraînements.
 - **Séance** : fiche technique de chaque exercice (points clés, erreur à éviter, vidéo de démonstration), réglages au pouce, repos plein écran, chrono intégré pour les exercices en durée (lancé avec la série, enregistrement automatique à la fin), bilan de fin.
-- **Menu de la semaine** (onglet Nutrition) : composé par l'appli pour Kader ou pour Morgane (3, 5 ou 7 jours, 4 repas, repères de calories et protéines, petit budget possible), différent à chaque fois ; chaque repas se change ou se choisit à la main ; la liste de courses se remplit en un appui, quantités ajustées aux portions.
+- **Menu de la semaine** (onglet Nutrition) : composé par l'appli pour Kader ou pour Morgane (3, 5 ou 7 jours, 4 repas), apports minimum atteints chaque jour (calories, protéines) pour 50 € de courses maximum la semaine, différent à chaque fois ; chaque repas se change ou se choisit à la main ; la liste de courses se remplit en un appui, quantités ajustées aux portions.
 - **Échauffement et étirements guidés** : adaptés au haut ou au bas du corps selon la séance, avec la consigne de chaque mouvement, une démo vidéo (recherche YouTube) et un minuteur ; désactivables dans Réglages.
-- **Nutrition** : profils Kader et Morgane (repères, journée type), 105 aliments (apports et prix par portion), 42 recettes (filtres par aliment, tri par prix, petit budget, favoris).
+- **Nutrition** : profils Kader et Morgane (repères, journée type), 105 aliments (apports et prix par portion), 47 recettes (filtres par aliment, tri par prix, petit budget, favoris).
 - **Liste de courses** : basiques de la semaine en un geste, ingrédients d'une recette, saisie rapide (« 1 kg poulet »), rangée par rayon, total estimé, partage.
 - **Notification de fin de repos**, même écran verrouillé (iOS 16.4+).
 - **Suggestion de charge** : quand tu atteins le haut de la fourchette sur toutes les séries, l'appli propose +2,5 kg la fois suivante.

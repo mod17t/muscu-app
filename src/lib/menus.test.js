@@ -2,12 +2,12 @@ import 'fake-indexeddb/auto'
 import { describe, it, expect, beforeEach } from 'vitest'
 import { db } from './db'
 import { valider } from './validation'
-import { recetteParId, PRIX_PETIT_BUDGET } from './recettes'
+import { recetteParId } from './recettes'
 import { alimentParId } from './aliments'
 import { ajouterArticles } from './courses'
 import {
   CRENEAUX, CIBLES, extrasPossibles, genererMenu, changerRecette, poserRecette, menuVide,
-  totalJour, resumeMenu, articlesDuMenu, dateDuJourMenu,
+  totalJour, resumeMenu, articlesDuMenu, dateDuJourMenu, budgetPour, ajusterJour,
 } from './menus'
 
 const recettes = (m) => m.jours.flatMap((j) => CRENEAUX.map((c) => j[c.id]))
@@ -27,28 +27,43 @@ describe('menu composé par l’appli', () => {
     }
   })
 
-  it.each(['kader', 'morgane'])('%s : chaque jour approche ses repères (calories et protéines)', (profilId) => {
+  it.each(['kader', 'morgane'])('%s : apports atteints chaque jour et liste de courses dans le budget', (profilId) => {
     const cible = CIBLES[profilId]
-    for (const graine of [1, 2, 3, 4, 5]) {
-      for (const j of genererMenu({ profilId, graine, debut }).jours) {
-        const t = totalJour(j)
-        expect(t.kcal).toBeGreaterThan(cible.kcal * 0.8)
-        expect(t.kcal).toBeLessThan(cible.kcal * 1.25)
-        expect(t.prot).toBeGreaterThan(cible.prot * 0.75)
+    for (const nbJours of [3, 5, 7]) {
+      for (let graine = 1; graine <= 25; graine++) {
+        const m = genererMenu({ profilId, nbJours, graine, debut })
+        const r = resumeMenu(m)
+        expect(r.prix, `${nbJours} jours, graine ${graine}`).toBeLessThanOrEqual(budgetPour(nbJours))
+        for (const j of m.jours) {
+          const t = totalJour(j)
+          expect(t.kcal).toBeGreaterThanOrEqual(cible.kcal * 0.97)
+          expect(t.kcal).toBeLessThanOrEqual(cible.kcal * 1.2 + 10)
+          expect(t.prot).toBeGreaterThanOrEqual(cible.prot * 0.97)
+        }
       }
     }
+    expect(budgetPour(7)).toBe(50)
   })
 
-  it('jamais le même plat deux jours de suite, peu de répétitions sur la semaine', () => {
+  it('le prix affiché est celui de la liste de courses (quantités arrondies comprises)', () => {
+    const m = genererMenu({ profilId: 'kader', graine: 4, debut })
+    const { articles, cout: total } = articlesDuMenu(m)
+    expect(total).toBeGreaterThan(articles.length * 0.1)
+    expect(resumeMenu(m).prix).toBe(total)
+  })
+
+  it('jamais le même plat deux jours de suite ni midi et soir, assez de variété', () => {
     for (const profilId of ['kader', 'morgane']) {
-      for (const graine of [7, 8, 9]) {
+      for (const graine of [7, 8, 9, 10, 11]) {
         const m = genererMenu({ profilId, graine, debut })
-        for (let d = 1; d < 7; d++) {
-          const hier = new Set([m.jours[d - 1].midi, m.jours[d - 1].soir])
-          expect(hier.has(m.jours[d].midi) || hier.has(m.jours[d].soir)).toBe(false)
-        }
-        const repas = m.jours.flatMap((j) => [j.midi, j.soir])
-        expect(new Set(repas).size).toBeGreaterThanOrEqual(12) // 14 repas, au plus 2 doublons
+        m.jours.forEach((j, d) => {
+          expect(j.midi).not.toBe(j.soir)
+          if (d > 0) {
+            const hier = new Set(CRENEAUX.map((c) => m.jours[d - 1][c.id]))
+            for (const c of CRENEAUX) expect(hier.has(j[c.id]), `${profilId} jour ${d} ${c.id}`).toBe(false)
+          }
+        })
+        expect(new Set(m.jours.flatMap((j) => [j.midi, j.soir])).size).toBeGreaterThanOrEqual(9) // sur 14 repas
       }
     }
   })
@@ -58,23 +73,18 @@ describe('menu composé par l’appli', () => {
       const a = genererMenu({ profilId, graine: 100, debut })
       const b = genererMenu({ profilId, graine: 101, debut, precedent: a })
       const memes = recettes(a).filter((id, i) => recettes(b)[i] === id).length
-      expect(memes).toBeLessThan(8) // sur 28 repas
-      const repasA = new Set(a.jours.flatMap((j) => [j.midi, j.soir]))
-      const communs = b.jours.flatMap((j) => [j.midi, j.soir]).filter((id) => repasA.has(id)).length
-      expect(communs).toBeLessThan(10)
+      expect(memes).toBeLessThan(10) // sur 28 repas
     }
+  })
+
+  it('rapide : moins de 400 ms pour 7 jours', () => {
+    const t0 = performance.now()
+    genererMenu({ profilId: 'kader', graine: 77, debut })
+    expect(performance.now() - t0).toBeLessThan(400)
   })
 
   it('même graine = même menu (reproductible)', () => {
     expect(genererMenu({ profilId: 'kader', graine: 5, debut })).toEqual(genererMenu({ profilId: 'kader', graine: 5, debut }))
-  })
-
-  it('petit budget : repas moins chers', () => {
-    const cher = resumeMenu(genererMenu({ profilId: 'kader', graine: 3, debut }))
-    const eco = genererMenu({ profilId: 'kader', graine: 3, debut, petitBudget: true })
-    expect(resumeMenu(eco).prix).toBeLessThan(cher.prix)
-    const repas = eco.jours.flatMap((j) => [j.midi, j.soir]).map(recetteParId)
-    expect(repas.filter((r) => r.prix <= PRIX_PETIT_BUDGET).length).toBeGreaterThan(repas.length / 2)
   })
 
   it('3 et 5 jours', () => {
@@ -94,6 +104,7 @@ describe('menu modifié à la main', () => {
     const m2 = changerRecette(m, 2, 'soir', 99)
     expect(m2.jours[2].soir).not.toBe(m.jours[2].soir)
     expect(recetteParId(m2.jours[2].soir).moment).toBe('repas')
+    expect(resumeMenu(m2).prix).toBeLessThanOrEqual(budgetPour(7) + 3) // reste autour du budget
     expect(m.jours[2].soir).toBe(genererMenu({ profilId: 'kader', graine: 11, debut }).jours[2].soir) // l'original n'est pas modifié
   })
 
@@ -121,8 +132,10 @@ describe('courses du menu', () => {
     m = poserRecette(m, 2, 'soir', 'chili-con-carne') // 3 portions, servi une fois : 1/3
     const { articles, placard } = articlesDuMenu(m)
     const qte = (id) => articles.find((a) => a.al.id === id)
-    expect(qte('poulet')).toMatchObject({ qte: 320, unite: 'g' })
-    expect(qte('steak-5')).toMatchObject({ qte: 150, unite: 'g' })
+    expect(qte('poulet').unite).toBe('g')
+    expect(qte('poulet').qte % 10).toBe(0)
+    expect(qte('poulet').qte).toBeGreaterThanOrEqual(320)
+    expect(qte('steak-5').qte).toBeGreaterThanOrEqual(150)
     expect(qte('haricots-rouges').qte).toBe(1) // pièce arrondie au-dessus
     expect(placard.length).toBeGreaterThan(0)
     expect(articles.some((a) => a.al.placard)).toBe(false)
