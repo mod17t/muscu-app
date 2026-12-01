@@ -2,58 +2,24 @@ import 'fake-indexeddb/auto'
 import { describe, it, expect, beforeEach } from 'vitest'
 import { db } from './db'
 import { installerProgrammeDefaut } from './programmeDefaut'
-import { MOUVEMENTS, ZONES, zoneDeSeance, routineEchauffement, routineEtirements, dureeRoutine } from './mouvements'
-import { poseAuTemps, dureeCycle, boite, cadreDe, articulations, completer, dessin, CADRE } from './silhouette'
+import { MOUVEMENTS, ZONES, zoneDeSeance, routineEchauffement, routineEtirements, dureeRoutine, lienVideoMouvement } from './mouvements'
 
 const ids = Object.keys(MOUVEMENTS)
-const echantillons = (m, n = 120) => Array.from({ length: n }, (_, k) => poseAuTemps(m, (k * dureeCycle(m)) / n))
 
-describe('mouvements dessinés', () => {
-  it.each(ids)('%s : fiche complète', (id) => {
+describe('mouvements', () => {
+  it.each(ids)('%s : fiche complète et démo vidéo', (id) => {
     const m = MOUVEMENTS[id]
     expect(m.nom.length).toBeGreaterThan(3)
     expect(m.travail.length).toBeGreaterThan(3)
     expect(m.consigne.length).toBeGreaterThan(30)
-    expect(['profil', 'face']).toContain(m.vue)
-    expect(m.anim.poses.length).toBeGreaterThanOrEqual(2)
+    expect(m.video.length).toBeGreaterThan(5)
+    const url = new URL(lienVideoMouvement(m))
+    expect(url.origin).toBe('https://www.youtube.com')
+    expect(url.searchParams.get('search_query')).toBe(m.video)
   })
 
-  it.each(ids)('%s : le dessin tient dans son cadre pendant tout le geste', (id) => {
-    const m = MOUVEMENTS[id]
-    const c = cadreDe(m)
-    for (const pose of echantillons(m)) {
-      const b = boite(m, pose)
-      expect(b.x0).toBeGreaterThanOrEqual(c.x)
-      expect(b.x1).toBeLessThanOrEqual(c.x + c.largeur)
-      expect(b.y0).toBeGreaterThanOrEqual(c.y)
-      expect(b.y1).toBeLessThanOrEqual(CADRE.sol + 0.01) // rien sous le sol
-    }
-  })
-
-  it.each(ids)('%s : le geste est fluide (pas de saut d’une image à l’autre)', (id) => {
-    const m = MOUVEMENTS[id]
-    const points = echantillons(m, 200).map((p) => articulations(p, m.vue, m.ancre, m.ancreX ?? 0))
-    for (let k = 0; k < points.length; k++) {
-      const a = points[k]; const b = points[(k + 1) % points.length]
-      for (const nom of ['main0', 'main1', 'cheville0', 'cheville1', 'tete']) {
-        expect(Math.hypot(a[nom][0] - b[nom][0], a[nom][1] - b[nom][1]), `${nom} à l’image ${k}`).toBeLessThan(12)
-      }
-    }
-  })
-
-  it('une boucle revient exactement à sa première image', () => {
-    for (const m of Object.values(MOUVEMENTS).filter((x) => x.anim.mode === 'boucle')) {
-      const [a, z] = [completer(m.anim.poses[0], m.vue), completer(m.anim.poses.at(-1), m.vue)]
-      a.bras.flat().forEach((v, i) => expect(((z.bras.flat()[i] - v) % 360 + 360) % 360).toBe(0))
-    }
-  })
-
-  it('les membres gardent leur longueur et les traits n’ont pas de remplissage', () => {
-    const m = MOUVEMENTS.squat
-    const el = dessin(m, poseAuTemps(m, 0.7))
-    expect(el.filter((e) => e.tag === 'polyline').every((e) => e.attrs.fill === 'none')).toBe(true)
-    const p = articulations(poseAuTemps(m, 0.7), 'profil')
-    expect(Math.hypot(p.genou0[0] - p.hanche0[0], p.genou0[1] - p.hanche0[1])).toBeCloseTo(40, 5)
+  it('consignes au neutre (Kader et Morgane les lisent)', () => {
+    for (const m of Object.values(MOUVEMENTS)) expect(m.consigne).not.toMatch(/\b(allongée?|assise?|échauffée?)\b/i)
   })
 })
 

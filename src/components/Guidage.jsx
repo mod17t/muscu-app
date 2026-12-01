@@ -1,9 +1,8 @@
 import { useEffect, useRef, useState } from 'react'
-import Silhouette from './Silhouette'
-import { BoutonPrincipal, IcoCheck, IcoCroix, IcoPause, IcoPlay } from './ui'
+import { BoutonPrincipal, IcoCheck, IcoCroix, IcoPause, IcoPlay, IcoVideo } from './ui'
 import { formatDuree } from '../lib/minuteur'
 import { jouer, debloquerSon } from '../lib/sons'
-import { dureeRoutine, ZONES } from '../lib/mouvements'
+import { dureeRoutine, lienVideoMouvement, ZONES } from '../lib/mouvements'
 
 const TEXTES = {
   echauffement: {
@@ -25,8 +24,8 @@ const TEXTES = {
 const minutes = (s) => `${Math.max(1, Math.round(s / 60))} min`
 const secondes = (s) => (s < 60 ? `${s} s` : formatDuree(s))
 
-// Échauffement ou étirements guidés : présentation, puis chaque mouvement avec son
-// dessin animé et un minuteur. Le minuteur se base sur l'heure de fin, comme le repos.
+// Échauffement ou étirements guidés : présentation, puis chaque mouvement avec sa
+// consigne, une démo vidéo et un minuteur. Le minuteur se base sur l'heure de fin, comme le repos.
 export default function Guidage({ type, routine, zone, conseilFin, entete, onTerminer }) {
   const t = TEXTES[type]
   const [phase, setPhase] = useState('intro') // intro | etape | fin
@@ -83,10 +82,8 @@ export default function Guidage({ type, routine, zone, conseilFin, entete, onTer
         <p className="text-[14px] text-clair leading-relaxed mt-2">{t.but}</p>
         <ol className="flex flex-col gap-2 mt-4 mb-6" aria-label={`Mouvements : ${t.titre}`}>
           {routine.map((e, k) => (
-            <li key={e.id + k} className="flex items-center gap-3 bg-carte rounded-2xl p-2 pr-4">
-              <span className="w-16 h-16 shrink-0 rounded-xl bg-carte2 overflow-hidden">
-                <Silhouette mouvement={e} anime={false} className="w-full h-full" />
-              </span>
+            <li key={e.id + k} className="flex items-center gap-3 bg-carte rounded-2xl px-3 py-3 pr-4">
+              <span className="w-8 h-8 shrink-0 rounded-full bg-carte2 text-[13px] font-semibold text-doux flex items-center justify-center">{k + 1}</span>
               <span className="min-w-0 flex-1">
                 <span className="block font-semibold leading-tight">{e.nom}</span>
                 <span className="block text-[13px] text-doux mt-0.5">{e.travail}</span>
@@ -121,6 +118,8 @@ export default function Guidage({ type, routine, zone, conseilFin, entete, onTer
   }
 
   const part = etape.duree ? restantMs / (etape.duree * 1000) : 0
+  const R = 84
+  const C = 2 * Math.PI * R
   return (
     <div className="min-h-dvh pt-safe px-5 pb-safe flex flex-col">
       <header className="flex items-center justify-between gap-3 pt-2">
@@ -141,30 +140,40 @@ export default function Guidage({ type, routine, zone, conseilFin, entete, onTer
         ))}
       </div>
 
-      <section key={i} className="anim-apparition relative mt-4 rounded-3xl bg-carte bg-[radial-gradient(120%_90%_at_50%_0%,rgba(255,122,26,0.16)_0%,transparent_65%)] border border-white/5 overflow-hidden">
-        <Silhouette mouvement={etape} enPause={pause != null} className="w-full h-[min(36vh,320px)]" />
+      <section key={i} className="anim-apparition mt-4 rounded-3xl p-5 bg-carte bg-[radial-gradient(140%_120%_at_0%_0%,rgba(255,122,26,0.18)_0%,transparent_60%)] border border-white/5">
+        <h1 className="font-titre text-[28px] font-bold leading-tight">{etape.nom}</h1>
+        <span className="inline-block mt-2 h-7 px-2.5 rounded-full bg-accent/15 text-[12px] font-semibold leading-7 text-accent-clair">{etape.travail}</span>
+        <p className="text-[16px] leading-relaxed mt-3">{etape.consigne}</p>
+        <a href={lienVideoMouvement(etape)} target="_blank" rel="noopener noreferrer"
+          onClick={() => { if (pause == null) setPause(Math.max(0, fin - Date.now())) }}
+          className="mt-4 h-12 rounded-2xl bg-black/30 font-semibold flex items-center justify-center gap-2">
+          <IcoVideo taille={20} className="text-accent" />Voir une démo vidéo
+        </a>
+      </section>
+
+      <div className="flex-1 flex flex-col items-center justify-center gap-3 py-4">
         {etape.cotes && (
-          <span key={coteDeux ? 'c2' : 'c1'} className={`anim-pop absolute top-3 left-3 h-8 px-3 rounded-full text-[13px] font-bold leading-8 ${coteDeux ? 'bg-accent text-[#141414]' : 'bg-black/40 text-clair'}`}>
+          <span key={coteDeux ? 'c2' : 'c1'} className={`anim-pop h-9 px-4 rounded-full text-[14px] font-bold leading-9 ${coteDeux ? 'bg-accent text-[#141414]' : 'bg-carte text-clair'}`}>
             {coteDeux ? 'Change de côté' : 'Côté 1'}
           </span>
         )}
-      </section>
-
-      <h1 className="font-titre text-[26px] font-bold leading-tight mt-4">{etape.nom}</h1>
-      <span className="self-start mt-1.5 h-7 px-2.5 rounded-full bg-accent/15 text-[12px] font-semibold leading-7 text-accent-clair">{etape.travail}</span>
-      <p className="text-[15px] text-clair leading-relaxed mt-2">{etape.consigne}</p>
-
-      <div className="flex items-center justify-center gap-4 mt-auto pt-4">
-        <span role="timer" aria-label={`${formatDuree(restant)} restantes`}
-          className={`font-titre text-[52px] leading-none font-bold tabular-nums ${restant <= 3 && pause == null ? 'anim-battement text-accent' : ''}`}>
-          {formatDuree(restant)}
-        </span>
-        <button type="button" onClick={basculerPause} aria-label={pause != null ? 'Reprendre' : 'Pause'}
-          className="w-14 h-14 rounded-full bg-carte flex items-center justify-center">
-          {pause != null ? <IcoPlay taille={22} /> : <IcoPause taille={22} />}
+        <div className={`relative w-48 h-48 ${restant <= 3 && pause == null ? 'anim-battement' : ''}`} role="timer" aria-label={`${formatDuree(restant)} restantes`}>
+          <svg width="192" height="192" viewBox="0 0 192 192" aria-hidden="true">
+            <circle cx="96" cy="96" r={R} fill="none" stroke="#25282D" strokeWidth="12" />
+            <circle cx="96" cy="96" r={R} fill="none" stroke="#FF7A1A" strokeWidth="12" strokeLinecap="round"
+              strokeDasharray={C} strokeDashoffset={C * (1 - part)} transform="rotate(-90 96 96)" style={{ transition: 'stroke-dashoffset 0.2s linear' }} />
+          </svg>
+          <div className="absolute inset-0 flex flex-col items-center justify-center">
+            <span className="font-titre text-[48px] leading-none font-bold tabular-nums">{formatDuree(restant)}</span>
+            {pause != null && <span className="text-[13px] text-doux mt-1">En pause</span>}
+          </div>
+        </div>
+        <button type="button" onClick={basculerPause}
+          className="h-11 px-5 rounded-full bg-carte text-[15px] font-semibold flex items-center gap-2">
+          {pause != null ? <><IcoPlay taille={18} />Reprendre</> : <><IcoPause taille={18} />Pause</>}
         </button>
       </div>
-      <div className="pt-4 pb-2">
+      <div className="pb-2">
         <BoutonPrincipal onClick={suivant}>{i < routine.length - 1 ? 'Mouvement suivant' : type === 'echauffement' ? 'Fin de l’échauffement' : 'Fin des étirements'}</BoutonPrincipal>
       </div>
     </div>
