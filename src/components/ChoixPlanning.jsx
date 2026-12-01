@@ -1,11 +1,19 @@
 import { PLANNINGS } from '../lib/programmeDefaut'
 import { IcoCheck } from './ui'
 
+const GROUPES = [
+  { pour: 'kader', titre: 'Pour Kader' },
+  { pour: 'morgane', titre: 'Pour Morgane' },
+]
+
 // Liste des plannings au choix (premier lancement, ou « Changer » dans Programmes).
 export default function ChoixPlanning({ actif, onChoisir }) {
   return (
     <div className="flex flex-col gap-3">
-      {Object.values(PLANNINGS).map((pl) => {
+      {GROUPES.map((g) => (
+        <section key={g.pour} className="flex flex-col gap-3">
+          <h2 className="text-[13px] font-semibold text-doux uppercase tracking-wide mt-1">{g.titre}</h2>
+          {Object.values(PLANNINGS).filter((pl) => pl.pour === g.pour).map((pl) => {
         const estActif = pl.id === actif
         return (
           <button key={pl.id} type="button" onClick={() => onChoisir(pl.id)}
@@ -21,7 +29,9 @@ export default function ChoixPlanning({ actif, onChoisir }) {
             <span className="text-sm text-clair leading-relaxed">{pl.resume}</span>
           </button>
         )
-      })}
+          })}
+        </section>
+      ))}
       <p className="text-xs text-doux">Tu peux changer de planning à tout moment dans l'onglet Programmes. Tes séances déjà faites restent dans l'historique.</p>
     </div>
   )

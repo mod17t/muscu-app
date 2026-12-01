@@ -18,16 +18,19 @@ export default function VueCourses({ profil, courses, notifier }) {
 
   const apres = (message) => { synchroBientot(); if (message) notifier(message) }
 
+  // Le champ est vidé tout de suite : on peut taper l'article suivant sans attendre l'enregistrement.
   const ajouter = async () => {
-    if (!saisie.trim()) return
-    await ajouterSaisie(saisie)
+    const texte = saisie
+    if (!texte.trim()) return
     setSaisie('')
+    await ajouterSaisie(texte)
     apres()
   }
   const choisir = async (al) => {
     // « 2 kg pommes » puis toucher la suggestion : la quantité tapée est gardée.
-    await ajouterArticles([{ al, qte: analyse.qte, unite: analyse.unite }])
+    const { qte, unite } = analyse
     setSaisie('')
+    await ajouterArticles([{ al, qte, unite }])
     apres()
   }
   const basiques = async () => {

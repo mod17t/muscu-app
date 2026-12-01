@@ -32,6 +32,18 @@ export const TECHNIQUES = {
     etapes: ['Mains sur un mur, un banc ou une table stable, corps droit.', 'Descends la poitrine vers le support en 2 s, coudes à 45°.', 'Pousse. Quand 12 répétitions sont faciles, prends un support plus bas.'],
     erreur: 'Plier les hanches : le corps doit rester une planche.',
   },
+  'pompes-declinees': {
+    etapes: ['Pieds sur une chaise ou un lit, mains au sol un peu plus larges que les épaules.', 'Descends le haut de la poitrine vers le sol, corps bien droit.', 'Pousse fort. Plus les pieds sont hauts, plus le haut des pecs travaille.'],
+    erreur: 'Laisser le bassin tomber : serre les fessiers et le ventre.',
+  },
+  'pompes-serrees': {
+    etapes: ['Mains sous les épaules, presque collées, coudes le long du corps.', 'Descends en gardant les coudes serrés contre toi.', 'Pousse en tendant les bras : ce sont les triceps qui travaillent.'],
+    erreur: 'Écarter les coudes : la poitrine reprend le travail.',
+  },
+  dips: {
+    etapes: ['Bras tendus sur les barres, épaules basses, buste un peu penché en avant.', 'Descends jusqu’à ce que les coudes fassent 90°.', 'Pousse pour remonter. Trop facile : ajoute une ceinture lestée.'],
+    erreur: 'Descendre trop bas ou hausser les épaules : ça tire sur l’avant de l’épaule.',
+  },
   'pompes-negatives': {
     etapes: ['Pars en haut d’une pompe (sur les pieds ou les genoux), corps gainé.', 'Descends le plus lentement possible : compte 5 secondes.', 'Arrivée au sol, pose les genoux et remonte comme tu peux, puis recommence.'],
     erreur: 'Se laisser tomber à la fin : contrôle jusqu’au bout.',

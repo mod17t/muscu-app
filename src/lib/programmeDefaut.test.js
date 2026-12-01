@@ -42,7 +42,7 @@ describe('programme par défaut', () => {
       ['maison-c', 'maison', 'principal'],
     ])
     expect(await lireMeta('programmeDefautInstalle')).toBe(true)
-    expect(await lireMeta('versionProgrammes')).toBe(3)
+    expect(await lireMeta('versionProgrammes')).toBe(4)
     // Chaque planning a autant de séances principales que de jours annoncés
     // (Push Pull Legs : 3 séances faites deux fois par semaine).
     for (const pl of Object.values(PLANNINGS)) {
@@ -64,7 +64,7 @@ describe('programme par défaut', () => {
       'kley-a': 7, 'kley-b': 7, 'kley-c': 8, 'kley-bonus': 5,
       'ppl-push': 7, 'ppl-pull': 7, 'ppl-legs': 6,
       'express-a': 5, 'express-b': 5, 'express-c': 5,
-      'maison-a': 5, 'maison-b': 6, 'maison-c': 5,
+      'maison-a': 6, 'maison-b': 6, 'maison-c': 6,
     })
     for (const l of lignes) {
       expect(exos.has(l.exerciceId)).toBe(true)
@@ -92,11 +92,11 @@ describe('programme par défaut', () => {
     }
   })
 
-  it('57 exercices avec un type valide et une fiche technique (gainage en durée, tractions et pompes au poids du corps)', async () => {
+  it('60 exercices avec un type valide et une fiche technique (gainage en durée, tractions et pompes au poids du corps)', async () => {
     await installerProgrammeDefaut()
     const exos = await db.exercices.toArray()
-    expect(exos).toHaveLength(57)
-    expect(new Set(exos.map((e) => e.nom)).size).toBe(57)
+    expect(exos).toHaveLength(60)
+    expect(new Set(exos.map((e) => e.nom)).size).toBe(60)
     for (const e of exos) {
       const t = techniqueDe(e.id)
       expect(t, e.id).toBeTruthy()
@@ -140,11 +140,65 @@ describe('programme par défaut', () => {
     expect(visibles('ppl')).toEqual(['ppl-legs', 'ppl-pull', 'ppl-push', 'prog-bonus-abdos', 'prog-bonus-bras'])
   })
 
-  it('updatedAt = 0 (le cloud gagne), dirty = 1 (à envoyer), deleted = 0', async () => {
+  it('posé par l’appli : updatedAt = numéro de version (0 ou 4), dirty = 1, deleted = 0', async () => {
     await installerProgrammeDefaut()
     for (const t of ['exercices', 'programmes', 'lignes']) {
-      for (const o of await db.table(t).toArray()) expect(o).toMatchObject({ updatedAt: 0, dirty: 1, deleted: 0 })
+      for (const o of await db.table(t).toArray()) {
+        expect(o).toMatchObject({ dirty: 1, deleted: 0 })
+        expect([0, 4], `${t} ${o.id}`).toContain(o.updatedAt)
+      }
     }
+    expect((await db.programmes.get('v4-haut-a')).updatedAt).toBe(4)
+    expect((await db.programmes.get('prog-upper')).updatedAt).toBe(0)
+  })
+
+  it('séances de Kader : haut des pecs en premier, son dos d’origine, épaules à la machine, bras à chaque séance du haut', async () => {
+    await installerProgrammeDefaut()
+    const lignes = await db.lignes.toArray()
+    const de = (pid) => lignes.filter((l) => l.programmeId === pid).sort((a, b) => a.ordre - b.ordre).map((l) => l.exerciceId)
+    const kader = Object.values(PLANNINGS).filter((pl) => pl.pour === 'kader').map((pl) => pl.id)
+    expect(kader.sort()).toEqual(['express', 'maison', 'ppl', 'ulf', 'v4'])
+    expect(Object.values(PLANNINGS).filter((pl) => pl.pour === 'morgane').map((pl) => pl.id).sort()).toEqual(['kley', 'morgane'])
+    const progs = (await db.programmes.toArray()).filter((p) => ['v4', 'ppl', 'express', 'maison'].includes(p.planning))
+    const tout = progs.flatMap((p) => de(p.id))
+    // Pas de développé militaire ni d'épaules aux haltères : la machine le remplace.
+    expect(tout.filter((id) => id === 'dev-epaules-halteres')).toEqual([])
+    for (const id of ['tractions', 'rowing-barre', 'dips']) expect(tout, id).toContain(id)
+    // Le haut des pecs ouvre les séances de poussée.
+    for (const pid of ['v4-haut-a', 'ppl-push', 'express-a', 'maison-a']) expect(['inc-halteres', 'inc-machine', 'pompes-declinees'], pid).toContain(de(pid)[0])
+    // Bras dans chaque séance du haut (biceps et triceps), même sans bonus.
+    const biceps = /curl|rowing-table|tractions/
+    const triceps = /ext-tri|dips|pompes-serrees/
+    for (const pid of ['v4-haut-a', 'v4-haut-b', 'ppl-push', 'ppl-pull', 'maison-a']) {
+      const ex = de(pid).join(' ')
+      expect(biceps.test(ex) || triceps.test(ex), pid).toBe(true)
+    }
+    for (const p of progs) expect(Number(p.duree.match(/\d+/)[0]), p.id).toBeLessThanOrEqual(90)
+  })
+
+  it('v3 → v4 : une séance jamais modifiée est mise à jour, une séance modifiée est gardée', async () => {
+    // État v3 : Haut A avec rowing appuyé, Express B modifié par l'utilisateur.
+    await db.programmes.bulkPut([
+      { id: 'v4-haut-a', nom: 'Haut A — Pecs & dos', planning: 'v4', categorie: 'principal', ordre: 1, duree: '≈ 80 min', updatedAt: 0, dirty: 0, deleted: 0 },
+      { id: 'express-b', nom: 'Mon express', planning: 'express', categorie: 'principal', ordre: 52, duree: '', updatedAt: 1796000000000, dirty: 0, deleted: 0 },
+      { id: 'maison-a', nom: 'Maison A', planning: 'maison', categorie: 'principal', ordre: 61, duree: '', updatedAt: 0, dirty: 0, deleted: 0 },
+    ])
+    const l = (programmeId, ordre, exerciceId, updatedAt = 0) => ({ id: `${programmeId}-${ordre}`, programmeId, ordre, exerciceId, seriesCibles: 3, repsCibles: '8', reposSecondes: 60, updatedAt, dirty: 0, deleted: 0 })
+    await db.lignes.bulkPut([
+      l('v4-haut-a', 4, 'rowing-appuye'), l('express-b', 1, 'sdt-roumain'),
+      // Maison A : une ligne modifiée à la main → le programme entier est gardé.
+      l('maison-a', 1, 'pompes', 1796000000000),
+      // Ligne en trop d'une ancienne version : retirée à la mise à jour.
+      l('v4-haut-a', 8, 'face-pull'),
+    ])
+    await ecrireMeta('versionProgrammes', 3)
+    await installerProgrammeDefaut()
+    expect(await db.lignes.get('v4-haut-a-4')).toMatchObject({ exerciceId: 'rowing-barre', updatedAt: 4, dirty: 1 })
+    expect(await db.lignes.get('v4-haut-a-8')).toMatchObject({ deleted: 1, updatedAt: 4, dirty: 1 })
+    expect((await db.programmes.get('express-b')).nom).toBe('Mon express')
+    expect((await db.lignes.get('express-b-1')).exerciceId).toBe('sdt-roumain')
+    expect((await db.lignes.get('maison-a-1')).exerciceId).toBe('pompes')
+    expect(await db.exercices.get('dips')).toBeTruthy()
   })
 
   it('chaque ligne installée passe la validation d\'import (export -> import sans perte)', async () => {
@@ -160,15 +214,15 @@ describe('programme par défaut', () => {
     await enregistrer('programmes', { ...upper, nom: 'Upper V2' })
     await installerProgrammeDefaut()
     expect(await db.programmes.count()).toBe(26)
-    expect(await db.lignes.count()).toBe(164)
-    expect(await db.exercices.count()).toBe(57)
+    expect(await db.lignes.count()).toBe(166)
+    expect(await db.exercices.count()).toBe(60)
     expect((await db.programmes.get('prog-upper')).nom).toBe('Upper V2')
   })
 
   it('appels en parallèle (StrictMode, double onglet) : pas de doublon', async () => {
     await Promise.all([installerProgrammeDefaut(), installerProgrammeDefaut(), installerProgrammeDefaut()])
     expect(await db.programmes.count()).toBe(26)
-    expect(await db.lignes.count()).toBe(164)
+    expect(await db.lignes.count()).toBe(166)
   })
 
   it('sans le drapeau (ex. après une synchro) : ne recrée pas un programme modifié ou supprimé', async () => {

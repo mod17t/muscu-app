@@ -10,22 +10,25 @@ export const PLANNINGS = {
     id: 'v4',
     nom: 'V-Taper 4 jours',
     jours: 4,
-    resume: 'Haut / Bas deux fois par semaine : pecs pleins, dos large, épaules, gros bras et abdos, sans oublier les jambes.',
+    resume: 'Haut / Bas deux fois par semaine, fait pour ton physique en V : haut des pecs en premier, ton dos (tractions, rowing barre, dips), épaules à la machine et bras à chaque séance du haut. Séances de 70 à 85 min.',
     semaine: 'Lun. Haut A · Mar. Bas A · Jeu. Haut B · Ven. Bas B',
+    conseil: 'Ectomorphe en prise de muscle : charges qui montent chaque semaine, 2 à 3 min de repos sur les gros exercices, peu de cardio, et mange tes 3 300 kcal même les jours sans salle.',
     objectifPoids: { min: 0.5, max: 1 }, // prise de muscle (kg par mois)
     bonus: ['prog-bonus-bras', 'prog-bonus-abdos'],
     recommande: true,
-    etiquette: 'Pour Kader · physique en V',
+    pour: 'kader',
+    etiquette: 'Physique en V · 4 jours',
   },
   ulf: {
     id: 'ulf',
     nom: 'Upper Lower Full',
     jours: 3,
-    resume: 'Le programme « Physique en V » de ta page Notion : Upper, Lower, Full body, plus les bonus bras et abdos.',
+    resume: 'Ton programme « Physique en V » de ta page Notion : Upper, Lower, Full body, plus les bonus bras et abdos.',
     semaine: 'Lun. Upper · Mer. Lower · Ven. Full body',
     objectifPoids: { min: 0.5, max: 1 },
     bonus: ['prog-bonus-bras', 'prog-bonus-abdos'],
-    etiquette: 'Intermédiaire',
+    pour: 'kader',
+    etiquette: 'Ta page Notion · 3 jours',
   },
   morgane: {
     id: 'morgane',
@@ -36,6 +39,7 @@ export const PLANNINGS = {
     conseil: 'Commence léger et soigne la technique. Mange à ta faim avec des protéines à chaque repas et dors bien : c’est ce qui fait progresser.',
     objectifPoids: null, // pas d'objectif de poids : on suit la force et la régularité
     bonus: ['morgane-bonus'],
+    pour: 'morgane',
     etiquette: 'Débutante · salle complète',
   },
   kley: {
@@ -47,6 +51,7 @@ export const PLANNINGS = {
     conseil: 'Haltères légers au début (2 à 6 kg). Quand tu fais le haut de la fourchette sur toutes les séries, prends 1 à 2 kg de plus. Pompes : contre le mur, puis mains sur un support plus bas, puis sur les genoux. La descente lente te mène à ta première vraie pompe en quelques semaines.',
     objectifPoids: null,
     bonus: ['kley-bonus'],
+    pour: 'morgane',
     etiquette: 'Débutante · haltères seulement',
   },
   ppl: {
@@ -54,33 +59,36 @@ export const PLANNINGS = {
     nom: 'Push Pull Legs',
     jours: 6,
     seances: 3,
-    resume: 'Pour aller plus loin après quelques mois : poussée, tirage, jambes, deux fois par semaine. Plus de volume pour les pecs, le dos et les bras.',
+    resume: 'Pour plus tard, quand le V-Taper ne suffira plus : poussée (haut des pecs en premier, dips), tirage (tractions, rowing barre) et jambes, deux fois par semaine. Plus de volume pour les pecs, le dos et les bras.',
     semaine: 'Push · Pull · Legs, deux fois, 1 jour de repos',
-    conseil: 'Six séances, c’est exigeant : dors bien et mange assez. Si tu récupères mal, reviens au V-Taper 4 jours.',
+    conseil: 'Six séances, ça brûle beaucoup pour un ectomorphe : ajoute 200 à 300 kcal par jour et dors 8 h. Si tu stagnes ou récupères mal, reviens au V-Taper 4 jours.',
     objectifPoids: { min: 0.5, max: 1 },
     bonus: ['prog-bonus-bras', 'prog-bonus-abdos'],
+    pour: 'kader',
     etiquette: 'Avancé · 6 jours',
   },
   express: {
     id: 'express',
     nom: 'Express 45 min',
     jours: 3,
-    resume: 'Pour les semaines chargées (partiels, boulot) : trois séances full body courtes, sur les gros exercices, pour garder ton muscle et ta force.',
+    resume: 'Pour les semaines chargées (alternance, partiels) : trois full body de 45 min sur tes exercices clés (incliné, tractions, rowing barre, dips, squat) pour garder ton muscle et ta force.',
     semaine: 'Lun. Express A · Mer. Express B · Ven. Express C',
-    conseil: 'Repos plus courts et moins d’exercices : reste concentré, pas de téléphone entre les séries. Reviens au V-Taper dès que tu as plus de temps.',
+    conseil: 'Moins d’exercices mais même intensité : garde tes charges, pas de téléphone entre les séries. Reviens au V-Taper dès que tu as plus de temps.',
     objectifPoids: null,
     bonus: [],
-    etiquette: 'Semaine chargée',
+    pour: 'kader',
+    etiquette: 'Semaine chargée · 45 min',
   },
   maison: {
     id: 'maison',
     nom: 'Sans matériel',
     jours: 3,
-    resume: 'À la maison ou en vacances, sans aucune machine : pompes, dips sur chaises, rowing sous une table, squats, fentes et gainage.',
+    resume: 'En vacances ou sans salle : pompes pieds surélevés pour le haut des pecs, dips sur chaises, rowing sous une table, pompes serrées pour les bras, squats et fentes.',
     semaine: 'Lun. Haut du corps · Mer. Jambes & abdos · Ven. Full body',
-    conseil: 'Sans charge, on progresse en faisant plus de répétitions et en descendant plus lentement (3 secondes). Vérifie que la table et les chaises sont bien stables.',
+    conseil: 'Sans charge, progresse avec plus de répétitions et une descente lente (3 secondes). Vérifie que la table et les chaises sont bien stables. Garde tes calories pour ne pas perdre ce que tu as pris.',
     objectifPoids: null,
     bonus: [],
+    pour: 'kader',
     etiquette: 'Maison ou vacances',
   },
 }
@@ -147,6 +155,10 @@ const EX = {
   'squat-pdc': ['Squat au poids du corps (descente 3 s)', 'Quadriceps', 'corps'],
   'pont-fessier-1j': ['Pont fessier une jambe', 'Fessiers', 'corps'],
   burpees: ['Burpees', 'Cardio', 'corps'],
+  // Ajoutés pour les séances de Kader (dips, haut des pecs et bras sans matériel)
+  dips: ['Dips (barres parallèles)', 'Pecs / triceps', 'corps'],
+  'pompes-declinees': ['Pompes pieds surélevés (haut des pecs)', 'Pecs', 'corps'],
+  'pompes-serrees': ['Pompes serrées (triceps)', 'Triceps', 'corps'],
 }
 
 // [idExercice, séries, reps visées, repos en secondes]
@@ -158,7 +170,7 @@ const PROGS = [
       ['inc-halteres', 4, '6-10', 150],
       ['tractions', 4, '6-10', 150],
       ['dc-barre', 3, '6-8', 180],
-      ['rowing-appuye', 3, '8-10', 120],
+      ['rowing-barre', 3, '8-10', 150],
       ['elev-lat-poulie', 4, '12-15', 75],
       ['curl-incline', 3, '8-12', 90],
       ['ext-tri-tete', 3, '10-12', 90],
@@ -187,7 +199,7 @@ const PROGS = [
       ['elev-lat-halteres', 4, '12-20', 60],
       ['face-pull', 3, '15', 60],
       ['curl-ez', 3, '8-12', 75],
-      ['ext-tri-poulie', 3, '10-15', 60],
+      ['dips', 3, '8-12', 90],
     ],
   },
   {
@@ -359,15 +371,15 @@ const PROGS = [
 
   // ---------- Push Pull Legs ----------
   {
-    id: 'ppl-push', nom: 'Push — Pecs, épaules, triceps', planning: 'ppl', categorie: 'principal', ordre: 41, duree: '≈ 75 min',
+    id: 'ppl-push', nom: 'Push — Haut des pecs, épaules, triceps', planning: 'ppl', categorie: 'principal', ordre: 41, duree: '≈ 80 min',
     lignes: [
-      ['dc-barre', 4, '6-8', 180],
-      ['inc-halteres', 3, '8-10', 120],
+      ['inc-halteres', 4, '6-10', 150],
+      ['dc-barre', 3, '6-8', 180],
       ['dev-epaules-machine', 3, '8-10', 120],
       ['ecartes-bas-haut', 3, '12-15', 75],
+      ['dips', 3, '8-12', 90],
       ['elev-lat-poulie', 4, '12-15', 60],
-      ['ext-tri-poulie', 3, '10-12', 60],
-      ['ext-tri-tete', 2, '12', 60],
+      ['ext-tri-tete', 3, '10-12', 60],
     ],
   },
   {
@@ -378,7 +390,7 @@ const PROGS = [
       ['tirage-vertical', 3, '10-12', 90],
       ['rowing-poulie', 3, '10-12', 90],
       ['face-pull', 3, '15', 60],
-      ['curl-ez', 3, '8-12', 75],
+      ['curl-incline', 3, '8-12', 75],
       ['curl-marteau', 3, '10-12', 60],
     ],
   },
@@ -396,44 +408,45 @@ const PROGS = [
 
   // ---------- Express 45 min ----------
   {
-    id: 'express-a', nom: 'Express A — Squat & pecs', planning: 'express', categorie: 'principal', ordre: 51, duree: '≈ 45 min',
+    id: 'express-a', nom: 'Express A — Haut des pecs & dos', planning: 'express', categorie: 'principal', ordre: 51, duree: '≈ 45 min',
     lignes: [
-      ['squat', 3, '8-10', 120],
-      ['dc-barre', 3, '8-10', 120],
-      ['rowing-barre', 3, '8-10', 90],
-      ['elev-lat-halteres', 3, '12-15', 45],
-      ['gainage', 2, '45 s', 45],
+      ['inc-halteres', 3, '6-10', 120],
+      ['tractions', 3, '6-10', 120],
+      ['squat', 3, '6-8', 150],
+      ['elev-lat-poulie', 3, '12-15', 45],
+      ['curl-incline', 2, '10-12', 45],
     ],
   },
   {
-    id: 'express-b', nom: 'Express B — Dos & ischios', planning: 'express', categorie: 'principal', ordre: 52, duree: '≈ 45 min',
+    id: 'express-b', nom: 'Express B — Pecs, dos épais & ischios', planning: 'express', categorie: 'principal', ordre: 52, duree: '≈ 45 min',
     lignes: [
+      ['dc-barre', 3, '6-8', 120],
+      ['rowing-barre', 3, '8-10', 120],
       ['sdt-roumain', 3, '8-10', 120],
-      ['tractions', 3, '6-10', 120],
-      ['inc-halteres', 3, '8-12', 90],
-      ['fentes-bulgares', 2, '10 / jambe', 90],
+      ['dips', 2, '8-12', 60],
       ['curl-marteau', 2, '10-12', 45],
     ],
   },
   {
-    id: 'express-c', nom: 'Express C — Jambes & épaules', planning: 'express', categorie: 'principal', ordre: 53, duree: '≈ 45 min',
+    id: 'express-c', nom: 'Express C — Épaules, largeur & jambes', planning: 'express', categorie: 'principal', ordre: 53, duree: '≈ 45 min',
     lignes: [
+      ['inc-machine', 3, '8-12', 90],
+      ['tirage-vertical', 3, '8-12', 90],
       ['presse', 3, '10-12', 90],
-      ['tirage-vertical', 3, '10-12', 90],
       ['dev-epaules-machine', 3, '8-10', 90],
-      ['leg-curl', 2, '12', 60],
-      ['ext-tri-poulie', 2, '12', 45],
+      ['ext-tri-poulie', 2, '10-12', 45],
     ],
   },
 
   // ---------- Sans matériel ----------
   {
-    id: 'maison-a', nom: 'Maison A — Haut du corps', planning: 'maison', categorie: 'principal', ordre: 61, duree: '≈ 40 min',
+    id: 'maison-a', nom: 'Maison A — Haut du corps', planning: 'maison', categorie: 'principal', ordre: 61, duree: '≈ 45 min',
     lignes: [
-      ['pompes', 4, 'max - 2', 90],
+      ['pompes-declinees', 4, 'max - 2', 90],
       ['rowing-table', 4, '8-12', 90],
-      ['dips-chaise', 3, '8-15', 75],
+      ['dips-chaise', 3, '10-15', 75],
       ['pompes-piquees', 3, '6-10', 75],
+      ['pompes-serrees', 3, 'max - 2', 60],
       ['gainage', 3, '45 s', 45],
     ],
   },
@@ -451,43 +464,67 @@ const PROGS = [
   {
     id: 'maison-c', nom: 'Maison C — Full body', planning: 'maison', categorie: 'principal', ordre: 63, duree: '≈ 35 min',
     lignes: [
-      ['burpees', 3, '10', 60],
-      ['pompes', 3, 'max - 2', 75],
+      ['pompes-declinees', 3, 'max - 2', 75],
+      ['rowing-table', 3, '10-12', 75],
       ['squat-pdc', 3, '20', 60],
-      ['rowing-table', 3, '10', 75],
+      ['dips-chaise', 3, '10-15', 60],
+      ['burpees', 3, '10', 60],
       ['gainage', 3, '45 s', 45],
     ],
   },
 ]
 
-const VERSION_PROGRAMMES = 3
+const VERSION_PROGRAMMES = 4
+
+// Programmes revus dans une version : ils remplacent l'ancienne version installée,
+// seulement si tu n'y as jamais touché.
+// v4 : séances adaptées à Kader (ton dos d'origine, dips, haut des pecs, bras).
+const REVISIONS = {
+  4: ['v4-haut-a', 'v4-haut-b', 'ppl-push', 'ppl-pull', 'express-a', 'express-b', 'express-c', 'maison-a', 'maison-c'],
+}
+const revisionDe = (id) => Math.max(0, ...Object.entries(REVISIONS).filter(([, ids]) => ids.includes(id)).map(([v]) => Number(v)))
+
+// updatedAt sous ce seuil = posé par l'appli (0, ou le numéro de la version qui l'a revu).
+// Une modification faite par toi porte l'heure (Date.now()) : elle n'est jamais écrasée.
+// Le numéro de version fait aussi gagner la version revue sur l'ancienne pendant la synchro.
+const POSE_PAR_L_APPLI = 1000
+
+async function ecrireProgramme(p, updatedAt, anciennesLignes = []) {
+  const base = { updatedAt, dirty: 1, deleted: 0 }
+  await db.programmes.put({ id: p.id, nom: p.nom, planning: p.planning, categorie: p.categorie, ordre: p.ordre, duree: p.duree, ...base })
+  const lignes = p.lignes.map(([exerciceId, seriesCibles, repsCibles, reposSecondes], i) => ({
+    id: `${p.id}-${i + 1}`, programmeId: p.id, exerciceId, ordre: i + 1, seriesCibles, repsCibles, reposSecondes, ...base,
+  }))
+  const gardees = new Set(lignes.map((l) => l.id))
+  const retirees = anciennesLignes.filter((l) => !gardees.has(l.id) && !l.deleted).map((l) => ({ ...l, ...base, deleted: 1 }))
+  await db.lignes.bulkPut([...lignes, ...retirees])
+}
 
 // Installe (ou complète) les plannings fournis avec l'appli.
-// Ne touche jamais à un programme ou un exercice déjà présent : ceux que tu as
-// modifiés restent comme tu les as laissés.
+// Ne touche jamais à un programme ou un exercice que tu as modifié :
+// il reste comme tu l'as laissé.
 export async function installerProgrammeDefaut() {
   const version = (await lireMeta('versionProgrammes')) ?? ((await lireMeta('programmeDefautInstalle')) ? 1 : 0)
   if (version >= VERSION_PROGRAMMES) return
-  // updatedAt = 0 : toute version déjà modifiée dans le cloud passe devant.
-  const base = { updatedAt: 0, dirty: 1, deleted: 0 }
   await db.transaction('rw', db.exercices, db.programmes, db.lignes, db.meta, async () => {
     for (const [id, [nom, muscle, type]] of Object.entries(EX)) {
-      if (!(await db.exercices.get(id))) await db.exercices.put({ id, nom, muscle, type, ...base })
+      // updatedAt = 0 : toute version déjà modifiée dans le cloud passe devant.
+      if (!(await db.exercices.get(id))) await db.exercices.put({ id, nom, muscle, type, updatedAt: 0, dirty: 1, deleted: 0 })
     }
     for (const p of PROGS) {
       const existant = await db.programmes.get(p.id)
-      if (existant) {
-        // v1 → v2 : les programmes Notion déjà installés rejoignent le planning « Upper Lower Full ».
-        if (existant.planning == null) await db.programmes.put({ ...existant, planning: p.planning, ordre: p.ordre, dirty: 1 })
+      const revision = revisionDe(p.id)
+      if (!existant) {
+        await ecrireProgramme(p, revision)
         continue
       }
-      await db.programmes.put({ id: p.id, nom: p.nom, planning: p.planning, categorie: p.categorie, ordre: p.ordre, duree: p.duree, ...base })
-      await db.lignes.bulkPut(
-        p.lignes.map(([exerciceId, seriesCibles, repsCibles, reposSecondes], i) => ({
-          id: `${p.id}-${i + 1}`, programmeId: p.id, exerciceId, ordre: i + 1,
-          seriesCibles, repsCibles, reposSecondes, ...base,
-        })),
-      )
+      // v1 → v2 : les programmes Notion déjà installés rejoignent le planning « Upper Lower Full ».
+      if (existant.planning == null) await db.programmes.put({ ...existant, planning: p.planning, ordre: p.ordre, dirty: 1 })
+      // Programme revu depuis ta dernière installation et jamais modifié : on le met à jour.
+      if (revision > version && (existant.updatedAt ?? 0) < POSE_PAR_L_APPLI) {
+        const anciennes = await db.lignes.where('programmeId').equals(p.id).toArray()
+        if (anciennes.every((l) => (l.updatedAt ?? 0) < POSE_PAR_L_APPLI)) await ecrireProgramme(p, revision, anciennes)
+      }
     }
     await ecrireMeta('programmeDefautInstalle', true)
     await ecrireMeta('versionProgrammes', VERSION_PROGRAMMES)
