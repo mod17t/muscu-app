@@ -5,7 +5,7 @@ Une appli web installable sur l'iPhone, sans passer par l'App Store, pour suivre
 - **Hors ligne d'abord** : tout est enregistré sur le téléphone (IndexedDB), même sans réseau à la salle.
 - **Cloud** : synchro automatique avec Supabase dès qu'il y a du réseau. Tu retrouves tout sur un autre téléphone.
 - **7 plannings au choix** : V-Taper 4 jours, Upper Lower Full, Morgane, Morgane Gym Kley (haltères seulement), Push Pull Legs, Express 45 min, Sans matériel — et tes propres entraînements.
-- **Séance** : fiche technique de chaque exercice (points clés, erreur à éviter, vidéo de démonstration), réglages au pouce, repos plein écran, bilan de fin.
+- **Séance** : fiche technique de chaque exercice (points clés, erreur à éviter, vidéo de démonstration), réglages au pouce, repos plein écran, chrono intégré pour les exercices en durée (lancé avec la série, enregistrement automatique à la fin), bilan de fin.
 - **Échauffement et étirements guidés** : adaptés au haut ou au bas du corps selon la séance, avec la consigne de chaque mouvement, une démo vidéo (recherche YouTube) et un minuteur ; désactivables dans Réglages.
 - **Nutrition** : profils Kader et Morgane (repères, journée type), 105 aliments (apports et prix par portion), 42 recettes (filtres par aliment, tri par prix, petit budget, favoris).
 - **Liste de courses** : basiques de la semaine en un geste, ingrédients d'une recette, saisie rapide (« 1 kg poulet »), rangée par rayon, total estimé, partage.

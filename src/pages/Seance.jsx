@@ -7,11 +7,15 @@ import { jouer } from '../lib/sons'
 import { useMinuteur, debloquerSon, formatDuree } from '../lib/minuteur'
 import { synchroBientot } from '../lib/sync'
 import { resumeSerie, fourchette, dateLisible } from '../lib/stats'
-import { Feuille, BoutonPrincipal, BoutonSecondaire, IcoCheck, IcoGauche, IcoDroite, IcoListe, IcoPlus, IcoCroix, IcoVideo, IcoEtoile, IcoInfo, Objectif } from '../components/ui'
+import { Feuille, BoutonPrincipal, BoutonSecondaire, IcoPlay, IcoCheck, IcoGauche, IcoDroite, IcoListe, IcoPlus, IcoCroix, IcoVideo, IcoEtoile, IcoInfo, Objectif } from '../components/ui'
 import { objectifSeance } from '../lib/programmeDefaut'
 import { techniqueDe, lienVideo } from '../lib/techniques'
 import { guidageActif, routineEchauffement, routineEtirements, zoneDeSeance } from '../lib/mouvements'
 import Guidage from '../components/Guidage'
+import { programmerNotifRepos, decalerNotifRepos, annulerNotifRepos } from '../lib/push'
+
+// Exercices en durée : quelques secondes pour se mettre en place avant le chrono.
+const PREPARATION_S = 3
 
 // Garde l'écran allumé pendant la séance (si le téléphone le permet).
 function useEcranAllume() {
@@ -103,18 +107,18 @@ export default function Seance() {
   const faitsParExo = (id) => donnees.series.filter((s) => s.exerciceId === id).length
   const nbExosFinis = plan.filter((l) => faitsParExo(l.exerciceId) >= l.seriesCibles).length
 
-  const valider = async () => {
+  const valider = async (v = valeurs) => {
     debloquerSon()
     if (!ligne || enCours.current) return
     enCours.current = true
     try {
-      await validerSerie()
+      await validerSerie(v)
     } finally {
       enCours.current = false
     }
   }
 
-  const validerSerie = async () => {
+  const validerSerie = async (valeurs) => {
     const serie = {
       id: nouvelId(), seanceId: active.seanceId, exerciceId: ligne.exerciceId, numero,
       poidsKg: type === 'duree' ? null : valeurs.poidsKg, reps: type === 'duree' ? null : valeurs.reps,
@@ -138,6 +142,29 @@ export default function Seance() {
       if (record) maj({ records })
       setFeuille('fin')
     }
+  }
+
+  // Série en durée : le chrono démarre avec la série, et l'enregistre tout seul à la fin.
+  const chronoSerie = active.chrono && ligne && active.chrono.exerciceId === ligne.exerciceId ? active.chrono : null
+  const lancerChrono = () => {
+    debloquerSon()
+    jouer('clic')
+    const cible = Math.max(5, Math.round(valeurs.dureeS || 30))
+    const debut = Date.now() + PREPARATION_S * 1000
+    maj({ chrono: { exerciceId: ligne.exerciceId, debut, cible } })
+    programmerNotifRepos(debut + cible * 1000, `${exo?.nom ?? 'Exercice'} : c’est fini, bravo !`, 'Série terminée ✅').catch(() => {})
+  }
+  const ajusterChrono = (deltaS) => {
+    if (!chronoSerie) return
+    const cible = Math.max(5, chronoSerie.cible + deltaS)
+    maj({ chrono: { ...chronoSerie, cible } })
+    decalerNotifRepos(chronoSerie.debut + cible * 1000).catch(() => {})
+  }
+  const annulerChrono = () => { maj({ chrono: null }); annulerNotifRepos().catch(() => {}) }
+  const finirChrono = async (dureeS) => {
+    maj({ chrono: null })
+    annulerNotifRepos().catch(() => {})
+    if (dureeS > 0) await valider({ ...valeurs, dureeS })
   }
 
   const terminer = async () => {
@@ -180,6 +207,10 @@ export default function Seance() {
           : premier.type === 'duree' ? `Premier exercice : ${premier.nom}. Commence à allure douce pour finir de chauffer.`
             : `Premier exercice : ${premier.nom}. Fais ta première série un peu plus légère pour finir de chauffer.`} />
     )
+  }
+
+  if (chronoSerie) {
+    return <EcranChrono chrono={chronoSerie} exo={exo} numero={numero} technique={technique} onFini={finirChrono} onAnnuler={annulerChrono} onAjuster={ajusterChrono} />
   }
 
   if (minuteur.actif) {
@@ -285,12 +316,24 @@ export default function Seance() {
             </div>
           )}
           <Saisie type={type} valeurs={valeurs} setValeurs={setValeurs} ligne={ligne} recentes={recentes} />
+          {type === 'duree' && (
+            <button type="button" onClick={() => valider()} className="-mt-1 h-10 text-[13px] text-doux">
+              Déjà fait ? <span className="font-semibold text-clair underline underline-offset-2">Valider sans minuteur</span>
+            </button>
+          )}
 
           <div className="fixed left-0 right-0 bottom-0 z-20 px-5 pt-3 pb-safe bg-gradient-to-t from-fond via-fond to-transparent">
-            <button type="button" onClick={valider}
-              className="w-full h-16 rounded-2xl bg-accent text-[#141414] text-[17px] font-bold flex items-center justify-center gap-2 active:scale-[0.98] transition-transform shadow-lg shadow-accent/20">
-              <IcoCheck taille={22} />Valider la série
-            </button>
+            {type === 'duree' ? (
+              <button type="button" onClick={lancerChrono}
+                className="w-full h-16 rounded-2xl bg-accent text-[#141414] text-[17px] font-bold flex items-center justify-center gap-2 active:scale-[0.98] transition-transform shadow-lg shadow-accent/20">
+                <IcoPlay taille={20} />Commencer la série
+              </button>
+            ) : (
+              <button type="button" onClick={() => valider()}
+                className="w-full h-16 rounded-2xl bg-accent text-[#141414] text-[17px] font-bold flex items-center justify-center gap-2 active:scale-[0.98] transition-transform shadow-lg shadow-accent/20">
+                <IcoCheck taille={22} />Valider la série
+              </button>
+            )}
             <button type="button" onClick={() => setFeuille('liste')} className="w-full flex items-center justify-center gap-2 text-sm text-doux h-11">
               <IcoListe taille={18} />Tous les exercices{plan.length ? ` · ${nbExosFinis} / ${plan.length}` : ''}
             </button>
@@ -578,6 +621,83 @@ export function ChoixExercice({ exercices, onChoisir }) {
           <span>{e.nom}</span><span className="text-xs text-doux shrink-0">{e.muscle}</span>
         </button>
       ))}
+    </div>
+  )
+}
+
+// Série en durée (gainage, tapis…) : 3 s pour se mettre en place, puis le chrono descend
+// jusqu'à la durée visée. À zéro, la série est enregistrée et le repos se lance.
+function EcranChrono({ chrono, exo, numero, technique, onFini, onAnnuler, onAjuster }) {
+  const [maintenant, setMaintenant] = useState(Date.now())
+  const tic = useRef(null)
+  const fini = useRef(false)
+  useEffect(() => {
+    const id = setInterval(() => setMaintenant(Date.now()), 200)
+    return () => clearInterval(id)
+  }, [])
+
+  const preparation = maintenant < chrono.debut
+  const ecouleMs = Math.max(0, maintenant - chrono.debut)
+  const restantMs = Math.max(0, chrono.cible * 1000 - ecouleMs)
+  const affiche = preparation ? Math.ceil((chrono.debut - maintenant) / 1000) : Math.ceil(restantMs / 1000)
+
+  useEffect(() => {
+    const visible = document.visibilityState === 'visible'
+    const cle = `${preparation ? 'p' : 'c'}${affiche}`
+    if (affiche >= 1 && affiche <= 3 && tic.current !== cle) { tic.current = cle; if (visible) jouer('compte') }
+    if (!preparation && tic.current !== 'go' && tic.current?.startsWith('p')) { tic.current = 'go'; if (visible) jouer('go') }
+    if (!preparation && restantMs === 0 && !fini.current) { fini.current = true; onFini(chrono.cible) }
+  }, [maintenant]) // eslint-disable-line react-hooks/exhaustive-deps
+
+  const arreter = () => {
+    if (fini.current) return
+    fini.current = true
+    const s = Math.round(ecouleMs / 1000)
+    if (preparation || s < 1) onAnnuler()
+    else onFini(s)
+  }
+  const R = 108
+  const C = 2 * Math.PI * R
+  const part = preparation ? 1 : restantMs / (chrono.cible * 1000)
+  return (
+    <div className="min-h-dvh pt-safe pb-safe px-5 flex flex-col items-center gap-5 bg-[radial-gradient(90%_60%_at_50%_30%,rgba(255,122,26,0.14)_0%,transparent_70%)]">
+      <div className="self-stretch text-center pt-4">
+        <p className="text-[13px] text-doux">Série {numero}</p>
+        <h1 className="font-titre text-[24px] font-bold leading-tight">{exo?.nom}</h1>
+      </div>
+      <div className={`relative w-64 h-64 mt-2 ${affiche <= 3 && affiche > 0 ? 'anim-battement' : ''}`} role="timer"
+        aria-label={preparation ? `Départ dans ${affiche} s` : `${formatDuree(affiche)} restantes`}>
+        <svg width="256" height="256" viewBox="0 0 256 256" aria-hidden="true">
+          <circle cx="128" cy="128" r={R} fill="none" stroke="#25282D" strokeWidth="14" />
+          <circle cx="128" cy="128" r={R} fill="none" stroke={preparation ? '#5FD38D' : '#FF7A1A'} strokeWidth="14" strokeLinecap="round"
+            strokeDasharray={C} strokeDashoffset={C * (1 - part)} transform="rotate(-90 128 128)" style={{ transition: 'stroke-dashoffset 0.2s linear' }} />
+        </svg>
+        <div className="absolute inset-0 flex flex-col items-center justify-center gap-1">
+          <span className="text-[13px] text-doux uppercase tracking-widest">{preparation ? 'En place' : 'Tiens bon'}</span>
+          <span className="font-titre text-[64px] leading-none font-bold tabular-nums">{preparation ? affiche : formatDuree(affiche)}</span>
+          {!preparation && <span className="text-sm text-doux">sur {formatDuree(chrono.cible)}</span>}
+        </div>
+      </div>
+      <div className="flex gap-3">
+        <button type="button" onClick={() => { jouer('clic'); onAjuster(-15) }} className="w-24 h-12 rounded-full bg-carte text-[16px] font-semibold active:scale-95 transition-transform">−15 s</button>
+        <button type="button" onClick={() => { jouer('clic'); onAjuster(15) }} className="w-24 h-12 rounded-full bg-carte text-[16px] font-semibold active:scale-95 transition-transform">+15 s</button>
+      </div>
+      {technique && (
+        <p className="self-stretch bg-carte rounded-2xl p-4 text-[14px] leading-snug text-clair">
+          <span className="text-accent font-semibold">Clé : </span>{technique.etapes[1] ?? technique.etapes[0]}
+        </p>
+      )}
+      <div className="mt-auto self-stretch flex flex-col gap-1">
+        {preparation ? (
+          <button type="button" onClick={arreter} className="w-full h-16 rounded-2xl bg-carte text-[17px] font-semibold active:scale-[0.98] transition-transform">Annuler</button>
+        ) : (
+          <button type="button" onClick={arreter}
+            className="w-full h-16 rounded-2xl bg-accent text-[#141414] text-[17px] font-bold flex items-center justify-center gap-2 active:scale-[0.98] transition-transform">
+            <IcoCheck taille={22} />J’ai fini
+          </button>
+        )}
+        {!preparation && <button type="button" onClick={() => { fini.current = true; onAnnuler() }} className="h-11 text-sm text-doux">Annuler la série</button>}
+      </div>
     </div>
   )
 }

@@ -117,7 +117,7 @@ async function annulerMaintenant() {
   await supabase.from('notifs_repos').delete().eq('id', id).eq('envoyee', false)
 }
 
-export const programmerNotifRepos = (finMs, corps) => enFile(async () => {
+export const programmerNotifRepos = (finMs, corps, titre = TITRE_NOTIF) => enFile(async () => {
   await annulerMaintenant()
   const delai = finMs - Date.now()
   // Repos très long (> 59 min) : le serveur refuserait, seul le bip sonnera.
@@ -125,7 +125,7 @@ export const programmerNotifRepos = (finMs, corps) => enFile(async () => {
   if (!supabase || !navigator.onLine || (await etatPush()) !== 'actif') return false
   const id = crypto.randomUUID()
   const { error } = await supabase.from('notifs_repos').insert({
-    id, envoi_prevu: new Date(finMs).toISOString(), titre: couper(TITRE_NOTIF, 80), corps: couper(corps, 200) || null,
+    id, envoi_prevu: new Date(finMs).toISOString(), titre: couper(titre, 80), corps: couper(corps, 200) || null,
   })
   if (error) return false
   ecrireNotif(id)
