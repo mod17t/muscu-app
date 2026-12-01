@@ -7,7 +7,8 @@ import { jouer } from '../lib/sons'
 import { useMinuteur, debloquerSon, formatDuree } from '../lib/minuteur'
 import { synchroBientot } from '../lib/sync'
 import { resumeSerie, fourchette, dateLisible } from '../lib/stats'
-import { Feuille, BoutonPrincipal, BoutonSecondaire, IcoCheck, IcoGauche, IcoDroite, IcoListe, IcoPlus, IcoCroix, IcoVideo, IcoEtoile, IcoInfo } from '../components/ui'
+import { Feuille, BoutonPrincipal, BoutonSecondaire, IcoCheck, IcoGauche, IcoDroite, IcoListe, IcoPlus, IcoCroix, IcoVideo, IcoEtoile, IcoInfo, Objectif } from '../components/ui'
+import { objectifSeance } from '../lib/programmeDefaut'
 import { techniqueDe, lienVideo } from '../lib/techniques'
 
 // Garde l'écran allumé pendant la séance (si le téléphone le permet).
@@ -271,6 +272,7 @@ export default function Seance() {
       )}
 
       <Feuille ouverte={feuille === 'liste'} onFermer={() => setFeuille(null)} titre="Exercices de la séance">
+        <Objectif texte={objectifSeance(donnees.seance.programmeId)} className="-mt-2 mb-4" />
         <div className="flex flex-col gap-2">
           {plan.map((l, i) => {
             const f = faitsParExo(l.exerciceId)

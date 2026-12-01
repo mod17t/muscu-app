@@ -3,7 +3,8 @@ import { useNavigate, useParams } from 'react-router-dom'
 import { useLiveQuery } from 'dexie-react-hooks'
 import { db, vivants, enregistrer, supprimer, nouvelId } from '../lib/db'
 import { synchroBientot } from '../lib/sync'
-import { Page, Retour, Carte, Feuille, BoutonPrincipal, IcoHaut, IcoBas, IcoCorbeille, IcoPlus } from '../components/ui'
+import { Page, Retour, Carte, Feuille, BoutonPrincipal, IcoHaut, IcoBas, IcoCorbeille, IcoPlus, Objectif } from '../components/ui'
+import { objectifSeance } from '../lib/programmeDefaut'
 import { ChoixExercice } from './Seance'
 
 const CATEGORIES = [['principal', 'Programme'], ['bonus', 'Bonus'], ['perso', 'Perso']]
@@ -64,6 +65,7 @@ export default function ProgrammeEdition() {
       <div className="flex flex-col gap-3 mt-2">
         <input aria-label="Nom de l'entraînement" maxLength={100} value={nom} onChange={(e) => setNom(e.target.value)} onBlur={() => nom.trim() && nom !== programme.nom && majProgramme({ nom: nom.trim() })}
           className="bg-transparent font-titre text-3xl font-bold outline-none border-b border-carte2 focus:border-accent pb-1" />
+        <Objectif texte={objectifSeance(programme.id)} />
         <input aria-label="Durée indicative" maxLength={40} placeholder="Durée indicative (ex. ≈ 60 min)" value={duree} onChange={(e) => setDuree(e.target.value)} onBlur={() => duree !== (programme.duree ?? '') && majProgramme({ duree })}
           className="bg-transparent text-sm text-clair outline-none placeholder:text-doux" />
         <div className="grid grid-cols-3 gap-1.5">

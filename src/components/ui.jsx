@@ -29,6 +29,7 @@ export const IcoCroix = (p) => <Svg epaisseur={2.2} {...p}><path d="M6 6l12 12M1
 export const IcoHorloge = (p) => <Svg {...p}><circle cx="12" cy="12" r="8.5" /><path d="M12 7.5V12l3 2" /></Svg>
 export const IcoVideo = (p) => <Svg {...p}><rect x="3" y="5.5" width="18" height="13" rx="3" /><path d="M10.5 9.5v5l4.2-2.5z" fill="currentColor" /></Svg>
 export const IcoInfo = (p) => <Svg {...p}><circle cx="12" cy="12" r="8.5" /><path d="M12 11v5M12 8h.01" /></Svg>
+export const IcoCible = (p) => <Svg {...p}><circle cx="12" cy="12" r="8.5" /><circle cx="12" cy="12" r="4.5" /><circle cx="12" cy="12" r="0.8" fill="currentColor" /></Svg>
 export const IcoNuage = (p) => <Svg {...p}><path d="M7 18a5 5 0 0 1-.6-10A6 6 0 0 1 18 9a4.5 4.5 0 0 1-.5 9z" /></Svg>
 
 // --- Barre d'onglets du bas ---
@@ -195,5 +196,16 @@ export function Toast({ message }) {
       {message}
     </div>,
     document.body,
+  )
+}
+
+// « Objectif : … » sous un titre de planning ou de séance.
+export function Objectif({ texte, className = '' }) {
+  if (!texte) return null
+  return (
+    <span className={`flex items-start gap-1.5 text-[13px] leading-snug ${className}`}>
+      <IcoCible taille={15} className="text-accent shrink-0 mt-[1px]" />
+      <span className="text-clair"><span className="font-semibold text-texte">Objectif : </span>{texte}</span>
+    </span>
   )
 }

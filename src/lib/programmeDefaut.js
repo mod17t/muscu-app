@@ -9,6 +9,7 @@ export const PLANNINGS = {
   v4: {
     id: 'v4',
     nom: 'V-Taper 4 jours',
+    objectif: 'Prendre du muscle pour un physique en V : haut des pecs plein, dos large, épaules et bras, sans oublier les jambes.',
     jours: 4,
     resume: 'Haut / Bas deux fois par semaine, fait pour ton physique en V : haut des pecs en premier, ton dos (tractions, rowing barre, dips), épaules à la machine et bras à chaque séance du haut. Séances de 70 à 85 min.',
     semaine: 'Lun. Haut A · Mar. Bas A · Jeu. Haut B · Ven. Bas B',
@@ -22,6 +23,7 @@ export const PLANNINGS = {
   ulf: {
     id: 'ulf',
     nom: 'Upper Lower Full',
+    objectif: 'Prendre du muscle pour un physique en V en 3 séances, avec ton programme Notion.',
     jours: 3,
     resume: 'Ton programme « Physique en V » de ta page Notion : Upper, Lower, Full body, plus les bonus bras et abdos.',
     semaine: 'Lun. Upper · Mer. Lower · Ven. Full body',
@@ -33,8 +35,9 @@ export const PLANNINGS = {
   morgane: {
     id: 'morgane',
     nom: 'Morgane',
+    objectif: 'Une silhouette tonique et une belle posture, en apprenant les bons mouvements.',
     jours: 3,
-    resume: 'Silhouette tonique et posture : fessiers et jambes, haut du corps et dos droit, gainage. Technique d’abord, charges qui montent petit à petit.',
+    resume: 'Fessiers et jambes, haut du corps et dos droit, gainage. Technique d’abord, charges qui montent petit à petit.',
     semaine: 'Lun. Séance A · Mer. Séance B · Ven. Séance C',
     conseil: 'Commence léger et soigne la technique. Mange à ta faim avec des protéines à chaque repas et dors bien : c’est ce qui fait progresser.',
     objectifPoids: null, // pas d'objectif de poids : on suit la force et la régularité
@@ -45,6 +48,7 @@ export const PLANNINGS = {
   kley: {
     id: 'kley',
     nom: 'Morgane Gym Kley',
+    objectif: 'Une silhouette tonique et une belle posture avec seulement des haltères, et réussir ta première pompe.',
     jours: 3,
     resume: 'Pensé pour la salle Kley : seulement des haltères, le tapis de course et ton poids du corps. Pas de machine ni de poulie. Fessiers, jambes, posture et gainage, pour une débutante.',
     semaine: 'Lun. Séance A · Mer. Séance B · Ven. Séance C',
@@ -57,8 +61,9 @@ export const PLANNINGS = {
   morgane4: {
     id: 'morgane4',
     nom: 'Morgane 4 jours',
+    objectif: 'Une silhouette tonique et harmonieuse : bas du corps renforcé, épaules et dos dessinés, ventre gainé.',
     jours: 4,
-    resume: 'Pour une silhouette tonique et harmonieuse : le bas du corps revient à chaque séance, les épaules et le dos sont dessinés pour une belle posture, avec du gainage. Seulement des haltères, le tapis et ton poids du corps : tu peux commencer dès maintenant.',
+    resume: 'Le bas du corps revient à chaque séance, les épaules et le dos sont dessinés pour une belle posture, avec du gainage. Seulement des haltères, le tapis et ton poids du corps : tu peux commencer dès maintenant.',
     semaine: 'Lun. Séance 1 · Mar. Séance 2 · Jeu. Séance 3 · Sam. Séance 4',
     conseil: 'Haltères légers au début (2 à 6 kg) et un mouvement bien contrôlé. Quand tu fais le haut de la fourchette sur toutes les séries, prends 1 à 2 kg de plus. Pas le temps de faire 4 séances ? Fais les séances 1, 2 et 3. Mange à ta faim avec des protéines à chaque repas (onglet Nutrition) : pas de régime.',
     objectifPoids: null,
@@ -69,6 +74,7 @@ export const PLANNINGS = {
   ppl: {
     id: 'ppl',
     nom: 'Push Pull Legs',
+    objectif: 'Ajouter du volume pour continuer à prendre du muscle quand le V-Taper ne suffit plus.',
     jours: 6,
     seances: 3,
     resume: 'Pour plus tard, quand le V-Taper ne suffira plus : poussée (haut des pecs en premier, dips), tirage (tractions, rowing barre) et jambes, deux fois par semaine. Plus de volume pour les pecs, le dos et les bras.',
@@ -82,6 +88,7 @@ export const PLANNINGS = {
   express: {
     id: 'express',
     nom: 'Express 45 min',
+    objectif: 'Garder ton muscle et ta force quand tu manques de temps.',
     jours: 3,
     resume: 'Pour les semaines chargées (alternance, partiels) : trois full body de 45 min sur tes exercices clés (incliné, tractions, rowing barre, dips, squat) pour garder ton muscle et ta force.',
     semaine: 'Lun. Express A · Mer. Express B · Ven. Express C',
@@ -94,6 +101,7 @@ export const PLANNINGS = {
   maison: {
     id: 'maison',
     nom: 'Sans matériel',
+    objectif: 'Ne rien perdre en vacances ou sans salle, au poids du corps.',
     jours: 3,
     resume: 'En vacances ou sans salle : pompes pieds surélevés pour le haut des pecs, dips sur chaises, rowing sous une table, pompes serrées pour les bras, squats et fentes.',
     semaine: 'Lun. Haut du corps · Mer. Jambes & abdos · Ven. Full body',
@@ -186,6 +194,43 @@ const EX = {
 }
 
 // [idExercice, séries, reps visées, repos en secondes]
+// Ce que travaille chaque séance fournie, affiché sous son titre (les titres restent courts).
+export const OBJECTIFS_SEANCES = {
+  'v4-haut-a': 'Haut des pecs, épaisseur du dos et bras.',
+  'v4-bas-a': 'Quadriceps et abdos : des jambes solides.',
+  'v4-haut-b': 'Largeur des épaules et du dos, haut des pecs, bras.',
+  'v4-bas-b': 'Arrière des cuisses, fessiers et gainage.',
+  'v4-bonus-bras': 'Plus de volume pour les biceps et les triceps.',
+  'v4-bonus-abdos': 'Abdos dessinés et gainage, sans élargir la taille.',
+  'prog-upper': 'Tout le haut du corps : pecs, dos, épaules et bras.',
+  'prog-lower': 'Des jambes complètes et du gainage.',
+  'prog-full': 'Tout le corps en une séance, surtout aux machines.',
+  'prog-bonus-bras': 'Biceps et triceps en plus.',
+  'prog-bonus-abdos': 'Abdos et gainage.',
+  'morgane-a': 'Bas du corps tonique et bonne technique des mouvements de base.',
+  'morgane-b': 'Haut du corps et posture : dos droit, épaules ouvertes.',
+  'morgane-c': 'Tout le corps, avec un accent sur le bas du corps.',
+  'morgane-bonus': 'Un petit plus pour le bas du corps et le ventre.',
+  'kley-a': 'Bas du corps tonique, avec des haltères et le tapis.',
+  'kley-b': 'Haut du corps et posture ; les pompes progressent pas à pas.',
+  'kley-c': 'Tout le corps, puis un peu de cardio sur le tapis.',
+  'kley-bonus': 'Un petit plus pour le bas du corps et le ventre, sans machine.',
+  'morgane4-1': 'Bas du corps (arrière des cuisses) et ventre gainé.',
+  'morgane4-2': 'Épaules et dos pour une belle posture, bras toniques.',
+  'morgane4-3': 'Bas du corps (cuisses et hanches) et gainage.',
+  'morgane4-4': 'Tout le corps, puis un peu de cardio sur le tapis.',
+  'ppl-push': 'Haut des pecs, épaules et triceps.',
+  'ppl-pull': 'Largeur et épaisseur du dos, biceps.',
+  'ppl-legs': 'Des jambes complètes et des abdos.',
+  'express-a': 'Haut des pecs, dos et jambes en 45 min.',
+  'express-b': 'Pecs, dos épais et arrière des cuisses en 45 min.',
+  'express-c': 'Épaules, largeur du dos et jambes en 45 min.',
+  'maison-a': 'Haut du corps sans matériel : pecs, dos, épaules et bras.',
+  'maison-b': 'Jambes et abdos sans matériel.',
+  'maison-c': 'Tout le corps sans matériel.',
+}
+export const objectifSeance = (programmeId) => OBJECTIFS_SEANCES[programmeId] ?? null
+
 const PROGS = [
   // ---------- V-Taper 4 jours ----------
   {

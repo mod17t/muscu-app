@@ -1,5 +1,5 @@
 import { PLANNINGS } from '../lib/programmeDefaut'
-import { IcoCheck } from './ui'
+import { IcoCheck, Objectif } from './ui'
 
 const GROUPES = [
   { pour: 'kader', titre: 'Pour Kader' },
@@ -25,6 +25,7 @@ export default function ChoixPlanning({ actif, onChoisir }) {
                 : pl.recommande && <span className="text-xs text-accent-clair bg-[#3A2412] px-2.5 py-1 rounded-full">Recommandé</span>}
             </span>
             {pl.etiquette && <span className="text-[12px] font-semibold text-accent-clair">{pl.etiquette}</span>}
+            <Objectif texte={pl.objectif} className="my-0.5" />
             <span className="text-[13px] text-doux">{pl.jours} séances par semaine · {pl.semaine}</span>
             <span className="text-sm text-clair leading-relaxed">{pl.resume}</span>
           </button>

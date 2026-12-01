@@ -1,7 +1,7 @@
 import 'fake-indexeddb/auto'
 import { describe, it, expect, beforeEach } from 'vitest'
 import { db, enregistrer, supprimer, lireMeta, ecrireMeta } from './db'
-import { installerProgrammeDefaut, PLANNINGS, lirePlanningActif, choisirPlanning, programmeDuPlanning } from './programmeDefaut'
+import { installerProgrammeDefaut, PLANNINGS, lirePlanningActif, choisirPlanning, programmeDuPlanning, objectifSeance, OBJECTIFS_SEANCES } from './programmeDefaut'
 import { techniqueDe, lienVideo } from './techniques'
 import { valider } from './validation'
 
@@ -99,6 +99,18 @@ describe('programme par défaut', () => {
       const ex = lignes.filter((l) => l.programmeId === p.id).map((l) => l.exerciceId).join(' ')
       expect(/pont-fessier|frog|kickback|fentes|squat|sdt|abduction-sol/.test(ex), p.id).toBe(true)
     }
+  })
+
+  it('chaque planning a un objectif, chaque séance fournie dit ce qu’elle travaille', async () => {
+    await installerProgrammeDefaut()
+    for (const pl of Object.values(PLANNINGS)) expect(pl.objectif?.length, pl.id).toBeGreaterThan(20)
+    const progs = await db.programmes.toArray()
+    for (const p of progs) expect(objectifSeance(p.id)?.length, p.id).toBeGreaterThan(10)
+    expect(Object.keys(OBJECTIFS_SEANCES).sort()).toEqual(progs.map((p) => p.id).sort())
+    expect(objectifSeance('perso-inconnu')).toBeNull()
+    // Morgane 4 jours : titres neutres, l'objectif dit ce que travaille la séance.
+    expect((await db.programmes.get('morgane4-1')).nom).toBe('Séance 1')
+    expect(objectifSeance('morgane4-1')).toMatch(/bas du corps/i)
   })
 
   it('aucun programme ne contient deux fois le même exercice (les séries sont comptées par exercice)', async () => {

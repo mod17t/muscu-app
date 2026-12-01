@@ -5,9 +5,9 @@ import { db, vivants, enregistrer, nouvelId } from '../lib/db'
 import { demarrerSeance, lireSeanceActive, terminerSeance } from '../lib/seanceActive'
 import { synchroBientot } from '../lib/sync'
 import { formatDuree } from '../lib/minuteur'
-import { Page, Feuille, IcoPlus, IcoDroite, IcoPlay } from '../components/ui'
+import { Page, Feuille, IcoPlus, IcoDroite, IcoPlay, Objectif } from '../components/ui'
 import ChoixPlanning from '../components/ChoixPlanning'
-import { PLANNINGS, PLANNING_PAR_DEFAUT, lirePlanningActif, choisirPlanning, programmeDuPlanning } from '../lib/programmeDefaut'
+import { PLANNINGS, PLANNING_PAR_DEFAUT, lirePlanningActif, choisirPlanning, programmeDuPlanning, objectifSeance } from '../lib/programmeDefaut'
 
 const GROUPES = [
   ['principal', null], // titre = nom du planning actif
@@ -53,6 +53,7 @@ export default function Programmes() {
             <span className="block text-[13px] text-doux">Mon planning</span>
             <span className="block font-titre text-xl font-bold">{planning.nom}</span>
             <span className="block text-[13px] text-doux">{planning.jours} séances par semaine · {planning.semaine}</span>
+            <Objectif texte={planning.objectif} className="mt-1.5" />
           </span>
           <span className="text-sm font-semibold text-accent shrink-0">Changer</span>
         </button>
@@ -79,6 +80,7 @@ export default function Programmes() {
                       <span>
                         <span className="block font-titre text-xl font-bold">{p.nom}</span>
                         <span className="block text-[13px] text-doux">{lignes.length} exercices{p.duree ? ` · ${p.duree}` : ''}</span>
+                        <Objectif texte={objectifSeance(p.id)} className="mt-1" />
                       </span>
                       <IcoDroite taille={20} className={`text-doux transition-transform ${estOuvert ? 'rotate-90' : ''}`} />
                     </button>

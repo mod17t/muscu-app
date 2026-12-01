@@ -4,9 +4,9 @@ import { useLiveQuery } from 'dexie-react-hooks'
 import { db, vivants, dateDuJour } from '../lib/db'
 import { demarrerSeance, lireSeanceActive, programmeSuggere } from '../lib/seanceActive'
 import { statutDuJour, joursDeLaSemaine, dateLisible } from '../lib/stats'
-import { Page, Carte, IcoPlay, IcoReglages, IcoInfo } from '../components/ui'
+import { Page, Carte, IcoPlay, IcoReglages, IcoInfo, Objectif } from '../components/ui'
 import ChoixPlanning from '../components/ChoixPlanning'
-import { PLANNINGS, lirePlanningActif, choisirPlanning, programmeDuPlanning } from '../lib/programmeDefaut'
+import { PLANNINGS, lirePlanningActif, choisirPlanning, programmeDuPlanning, objectifSeance } from '../lib/programmeDefaut'
 
 const STYLE_JOUR = {
   PRESENT: 'bg-accent text-[#141414] font-semibold',
@@ -99,6 +99,7 @@ export default function Accueil() {
             )}
           </div>
           <p className="text-sm text-doux">{planning.nom} · {lignesSuggere.length} exercices{suggere.duree ? ` · ${suggere.duree}` : ''}</p>
+          <Objectif texte={objectifSeance(suggere.id)} />
           <ApercuExercices noms={lignesSuggere.map((l) => nomsExos.get(l.exerciceId)).filter(Boolean)} />
           <button type="button" onClick={() => lancer(suggere.id)} className="h-16 rounded-2xl bg-accent text-[#141414] text-lg font-semibold flex items-center justify-center gap-2.5">
             <IcoPlay taille={22} />Démarrer la séance
@@ -209,7 +210,7 @@ function Conseil({ texte }) {
       className="mt-3 w-full text-left flex gap-2.5 rounded-2xl bg-carte/60 border border-carte2 px-3.5 py-3">
       <IcoInfo taille={18} className="text-accent shrink-0 mt-0.5" />
       <span className="flex-1 min-w-0">
-        <span className={`block text-[13px] text-clair leading-relaxed ${ouvert ? '' : 'line-clamp-2'}`}>{texte}</span>
+        <span className={`text-[13px] text-clair leading-relaxed ${ouvert ? 'block' : 'line-clamp-2'}`}>{texte}</span>
         <span className="block text-[12px] font-semibold text-accent mt-1">{ouvert ? 'Réduire' : 'Lire le conseil'}</span>
       </span>
     </button>
