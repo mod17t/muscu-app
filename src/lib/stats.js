@@ -14,8 +14,18 @@ export function formatKg(n) {
   return `${Number.isInteger(n) ? n : n.toFixed(1).replace('.', ',')} kg`
 }
 
+// Durée lisible par un humain : « 45 s », « 8 min », « 1 min 30 s », « 1 h 05 min ».
+export function dureeLisible(secondes) {
+  const s = Math.max(0, Math.round(Number(secondes) || 0))
+  if (s < 60) return `${s} s`
+  const m = Math.floor(s / 60)
+  const r = s % 60
+  if (m >= 60) return `${Math.floor(m / 60)} h${m % 60 ? ` ${String(m % 60).padStart(2, '0')} min` : ''}`
+  return `${m} min${r ? ` ${r} s` : ''}`
+}
+
 export function resumeSerie(serie, type) {
-  if (type === 'duree') return `${serie.dureeS ?? 0} s`
+  if (type === 'duree') return dureeLisible(serie.dureeS)
   if (type === 'corps' && !serie.poidsKg) return `${serie.reps} reps`
   return `${formatKg(serie.poidsKg)} × ${serie.reps}`
 }

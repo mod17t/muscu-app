@@ -6,7 +6,7 @@ import { lireSeanceActive, ecrireSeanceActive, terminerSeance, valeursProposees,
 import { jouer } from '../lib/sons'
 import { useMinuteur, debloquerSon, formatDuree } from '../lib/minuteur'
 import { synchroBientot } from '../lib/sync'
-import { resumeSerie, fourchette, dateLisible } from '../lib/stats'
+import { resumeSerie, fourchette, dateLisible, dureeLisible } from '../lib/stats'
 import { Feuille, BoutonPrincipal, BoutonSecondaire, IcoPlay, IcoCheck, IcoGauche, IcoDroite, IcoListe, IcoPlus, IcoCroix, IcoVideo, IcoEtoile, IcoInfo, Objectif } from '../components/ui'
 import { objectifSeance } from '../lib/programmeDefaut'
 import { techniqueDe, lienVideo } from '../lib/techniques'
@@ -276,7 +276,7 @@ export default function Seance() {
             <div className="flex flex-wrap gap-1.5 mt-3">
               <Pastille>{ligne.seriesCibles} série{ligne.seriesCibles > 1 ? 's' : ''}</Pastille>
               <Pastille>{ligne.repsCibles}{type === 'duree' || /s$|min/.test(ligne.repsCibles) ? '' : ' reps'}</Pastille>
-              {ligne.reposSecondes > 0 && <Pastille>Repos {formatDuree(ligne.reposSecondes)}</Pastille>}
+              {ligne.reposSecondes > 0 && <Pastille>Repos {dureeLisible(ligne.reposSecondes)}</Pastille>}
             </div>
             {dernier && <p className="text-[13px] text-accent-clair mt-3">Dernière fois : {dernier.map((s) => resumeSerie(s, type)).join(' · ')}</p>}
             {technique && faites === 0 && !dernier && <p className="text-[13px] text-clair mt-2 leading-snug"><span className="text-doux">Clé : </span>{technique.etapes[1] ?? technique.etapes[0]}</p>}
@@ -456,10 +456,7 @@ function Saisie({ type, valeurs, setValeurs, ligne, recentes = [] }) {
     const minutes = /min/i.test(ligne?.repsCibles ?? '')
     const rapides = minutes ? [300, 480, 600, 900, 1200] : [15, 20, 30, 45, 60, 90]
     return (
-      <Reglage libelle="Durée (secondes)" valeur={valeurs.dureeS} pas={minutes ? 60 : 15} max={36000} aide={formatDuree(valeurs.dureeS)}
-        onChange={(v) => setValeurs({ ...valeurs, dureeS: v })}>
-        <ChoixRapides options={rapides.map((v) => ({ v, label: formatDuree(v) }))} valeur={valeurs.dureeS} onChoisir={(v) => setValeurs({ ...valeurs, dureeS: v })} />
-      </Reglage>
+      <ReglageDuree valeur={valeurs.dureeS} pas={minutes ? 60 : 15} rapides={rapides} onChange={(v) => setValeurs({ ...valeurs, dureeS: v })} />
     )
   }
   const kg = (n) => `${String(n).replace('.', ',')} kg`
@@ -473,6 +470,49 @@ function Saisie({ type, valeurs, setValeurs, ligne, recentes = [] }) {
         )}
       </Reglage>
       <ChoixReps valeur={valeurs.reps} cible={fourchette(ligne?.repsCibles)} onChange={(v) => setValeurs({ ...valeurs, reps: v })} />
+    </div>
+  )
+}
+
+// Durée : affichée comme on la dit (« 8 min », « 1 min 30 s », « 45 s »), jamais en secondes brutes.
+// Un appui sur la valeur permet de la taper en minutes et secondes.
+function ReglageDuree({ valeur, onChange, pas = 15, rapides = [] }) {
+  const [edition, setEdition] = useState(false)
+  const fixer = (v) => onChange(Math.min(36000, Math.max(0, Math.round(v))))
+  const entier = (t) => { const n = parseInt(t, 10); return Number.isFinite(n) ? Math.max(0, n) : 0 }
+  const appuyer = (v) => { jouer('clic'); fixer(v) }
+  const min = Math.floor(valeur / 60)
+  const sec = valeur % 60
+  const bouton = 'w-[52px] h-[52px] shrink-0 rounded-full bg-carte2 text-[28px] leading-none flex items-center justify-center active:scale-90 transition-transform'
+  const champ = 'w-16 h-14 rounded-xl bg-carte2 text-center font-titre text-[28px] font-bold outline-none tabular-nums'
+  return (
+    <div className="bg-carte rounded-2xl px-3 py-2">
+      <span className="block text-center text-[12px] text-doux">Durée visée</span>
+      <div className="flex items-center gap-2">
+        <button type="button" aria-label={`Moins ${dureeLisible(pas)}`} onClick={() => appuyer(valeur - pas)} className={bouton}>−</button>
+        {edition ? (
+          <div className="flex-1 min-w-0 flex items-center justify-center gap-1.5">
+            <input aria-label="Minutes" type="number" inputMode="numeric" value={min} onFocus={(e) => e.target.select()}
+              onChange={(e) => fixer(Math.min(600, entier(e.target.value)) * 60 + sec)} className={champ} />
+            <span className="text-[15px] text-doux">min</span>
+            <input aria-label="Secondes" type="number" inputMode="numeric" value={sec} onFocus={(e) => e.target.select()}
+              onChange={(e) => fixer(min * 60 + Math.min(59, entier(e.target.value)))} className={champ} />
+            <span className="text-[15px] text-doux">s</span>
+          </div>
+        ) : (
+          <button type="button" onClick={() => setEdition(true)} aria-label={`Durée visée : ${dureeLisible(valeur)}. Modifier`}
+            className="flex-1 min-w-0 h-14 font-titre text-[34px] font-bold leading-none tabular-nums whitespace-nowrap">
+            {dureeLisible(valeur)}
+          </button>
+        )}
+        <button type="button" aria-label={`Plus ${dureeLisible(pas)}`} onClick={() => appuyer(valeur + pas)} className={bouton}>+</button>
+      </div>
+      {edition && (
+        <button type="button" onClick={() => setEdition(false)} className="block mx-auto mt-1 h-9 px-4 rounded-full bg-carte2 text-[14px] font-semibold text-accent">OK</button>
+      )}
+      {rapides.length > 0 && (
+        <ChoixRapides options={rapides.map((v) => ({ v, label: dureeLisible(v) }))} valeur={valeur} onChoisir={(v) => { setEdition(false); fixer(v) }} />
+      )}
     </div>
   )
 }
@@ -675,7 +715,7 @@ function EcranChrono({ chrono, exo, numero, technique, onFini, onAnnuler, onAjus
         <div className="absolute inset-0 flex flex-col items-center justify-center gap-1">
           <span className="text-[13px] text-doux uppercase tracking-widest">{preparation ? 'En place' : 'Tiens bon'}</span>
           <span className="font-titre text-[64px] leading-none font-bold tabular-nums">{preparation ? affiche : formatDuree(affiche)}</span>
-          {!preparation && <span className="text-sm text-doux">sur {formatDuree(chrono.cible)}</span>}
+          {!preparation && <span className="text-sm text-doux">sur {dureeLisible(chrono.cible)}</span>}
         </div>
       </div>
       <div className="flex gap-3">
@@ -733,7 +773,7 @@ function EcranRepos({ minuteur, exo, technique, onTechnique }) {
         <div className="absolute inset-0 flex flex-col items-center justify-center gap-1">
           <span className="text-[13px] text-doux uppercase tracking-widest">{fini ? 'C’est l’heure' : 'Repos'}</span>
           <span className="font-titre text-[64px] leading-none font-bold tabular-nums">{fini ? 'Go !' : formatDuree(restant)}</span>
-          <span className="text-sm text-doux">sur {formatDuree(total)}</span>
+          <span className="text-sm text-doux">sur {dureeLisible(total)}</span>
         </div>
       </div>
       <div className="flex gap-3">

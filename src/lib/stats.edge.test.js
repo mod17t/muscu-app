@@ -1,7 +1,7 @@
 import { describe, it, expect, afterEach } from 'vitest'
 import {
   fourchette, suggestionCharge, statutDuJour, dateLisible, joursDeLaSemaine, lundiDe,
-  unRM, arrondi, formatKg, resumeSerie, NOMS_JOURS, NOMS_MOIS,
+  unRM, arrondi, formatKg, resumeSerie, dureeLisible, NOMS_JOURS, NOMS_MOIS,
 } from './stats'
 
 const TZ_INITIAL = process.env.TZ
@@ -180,6 +180,22 @@ describe('petits utilitaires', () => {
     expect(formatKg(null)).toBe('–')
     expect(formatKg(undefined)).toBe('–')
   })
+  it('durées lisibles : secondes sous 1 min, sinon minutes et secondes', () => {
+    expect(dureeLisible(0)).toBe('0 s')
+    expect(dureeLisible(45)).toBe('45 s')
+    expect(dureeLisible(59.6)).toBe('1 min')
+    expect(dureeLisible(60)).toBe('1 min')
+    expect(dureeLisible(90)).toBe('1 min 30 s')
+    expect(dureeLisible(480)).toBe('8 min')
+    expect(dureeLisible(605)).toBe('10 min 5 s')
+    expect(dureeLisible(3600)).toBe('1 h')
+    expect(dureeLisible(3900)).toBe('1 h 05 min')
+    expect(dureeLisible(-5)).toBe('0 s')
+    expect(dureeLisible(undefined)).toBe('0 s')
+    expect(resumeSerie({ dureeS: 480 }, 'duree')).toBe('8 min')
+    expect(resumeSerie({ dureeS: 40 }, 'duree')).toBe('40 s')
+  })
+
   it('resumeSerie selon le type', () => {
     expect(resumeSerie({ poidsKg: 80, reps: 8 }, 'charge')).toBe('80 kg × 8')
     expect(resumeSerie({ poidsKg: 22.5, reps: 10 }, undefined)).toBe('22,5 kg × 10')

@@ -4,7 +4,7 @@ import { useLiveQuery } from 'dexie-react-hooks'
 import { db, vivants, enregistrer, nouvelId } from '../lib/db'
 import { demarrerSeance, lireSeanceActive, terminerSeance } from '../lib/seanceActive'
 import { synchroBientot } from '../lib/sync'
-import { formatDuree } from '../lib/minuteur'
+import { dureeLisible } from '../lib/stats'
 import { Page, Feuille, IcoPlus, IcoDroite, IcoPlay, Objectif } from '../components/ui'
 import ChoixPlanning from '../components/ChoixPlanning'
 import { PLANNINGS, PLANNING_PAR_DEFAUT, lirePlanningActif, choisirPlanning, programmeDuPlanning, objectifSeance } from '../lib/programmeDefaut'
@@ -90,7 +90,7 @@ export default function Programmes() {
                           {lignes.map((l, i) => (
                             <div key={l.id} className={`flex justify-between gap-3 py-1.5 ${i < lignes.length - 1 ? 'border-b border-carte2' : ''}`}>
                               <span>{donnees.exercices.get(l.exerciceId)?.nom}</span>
-                              <span className="text-doux shrink-0">{l.seriesCibles} × {l.repsCibles} · {formatDuree(l.reposSecondes)}</span>
+                              <span className="text-doux shrink-0">{l.seriesCibles} × {l.repsCibles} · repos {dureeLisible(l.reposSecondes)}</span>
                             </div>
                           ))}
                         </div>

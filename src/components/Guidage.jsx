@@ -3,6 +3,7 @@ import { BoutonPrincipal, IcoCheck, IcoCroix, IcoPause, IcoPlay, IcoVideo } from
 import { formatDuree } from '../lib/minuteur'
 import { jouer, debloquerSon } from '../lib/sons'
 import { dureeRoutine, lienVideoMouvement, ZONES } from '../lib/mouvements'
+import { dureeLisible } from '../lib/stats'
 
 const TEXTES = {
   echauffement: {
@@ -22,7 +23,6 @@ const TEXTES = {
 }
 
 const minutes = (s) => `${Math.max(1, Math.round(s / 60))} min`
-const secondes = (s) => (s < 60 ? `${s} s` : formatDuree(s))
 
 // Échauffement ou étirements guidés : présentation, puis chaque mouvement avec sa
 // consigne, une démo vidéo et un minuteur. Le minuteur se base sur l'heure de fin, comme le repos.
@@ -89,7 +89,7 @@ export default function Guidage({ type, routine, zone, conseilFin, entete, onTer
                 <span className="block text-[13px] text-doux mt-0.5">{e.travail}</span>
               </span>
               <span className="text-[13px] text-clair tabular-nums text-right shrink-0">
-                {e.cotes ? <>{secondes(e.duree / 2)}<span className="block text-[11px] text-doux">par côté</span></> : secondes(e.duree)}
+                {e.cotes ? <>{dureeLisible(e.duree / 2)}<span className="block text-[11px] text-doux">par côté</span></> : dureeLisible(e.duree)}
               </span>
             </li>
           ))}

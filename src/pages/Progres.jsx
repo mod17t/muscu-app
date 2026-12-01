@@ -4,7 +4,7 @@ import { useLiveQuery } from 'dexie-react-hooks'
 import { db, vivants, enregistrer, supprimer, dateDuJour } from '../lib/db'
 import { synchroBientot } from '../lib/sync'
 import { PLANNINGS, PLANNING_PAR_DEFAUT, lirePlanningActif } from '../lib/programmeDefaut'
-import { unRM, arrondi, formatKg, resumeSerie, dateLisible } from '../lib/stats'
+import { unRM, arrondi, formatKg, resumeSerie, dateLisible, dureeLisible } from '../lib/stats'
 import { Page, Carte, Puce, Compteur, BoutonPrincipal, IcoCorbeille, IcoCourbe } from '../components/ui'
 
 const MESURES = {
@@ -110,16 +110,16 @@ function VueExercices() {
         <div className="flex items-baseline justify-between">
           <span className="text-sm text-doux">{titreMesure} · {points.length} séance{points.length > 1 ? 's' : ''}</span>
           {points.length > 1 && (
-            <span className={`text-sm font-semibold ${ecart >= 0 ? 'text-[#8FE3B0]' : 'text-[#FF8A80]'}`}>{ecart >= 0 ? '+' : ''}{String(arrondi(ecart)).replace('.', ',')} {unite}</span>
+            <span className={`text-sm font-semibold ${ecart >= 0 ? 'text-[#8FE3B0]' : 'text-[#FF8A80]'}`}>{ecart >= 0 ? '+' : '−'}{duree ? dureeLisible(Math.abs(ecart)) : `${String(arrondi(Math.abs(ecart))).replace('.', ',')} ${unite}`}</span>
           )}
         </div>
-        <Courbe points={points} unite={unite} />
+        <Courbe points={points} unite={unite} format={duree ? dureeLisible : undefined} />
       </Carte>
 
       <div className="grid grid-cols-2 gap-3 mt-3">
         <Carte className="flex flex-col gap-1">
           <span className="text-[13px] text-doux">Record</span>
-          <span className="font-titre text-xl font-bold">{duree ? `${meilleureDuree} s` : resumeSerie(record, exo.type)}</span>
+          <span className="font-titre text-xl font-bold">{duree ? dureeLisible(meilleureDuree) : resumeSerie(record, exo.type)}</span>
         </Carte>
         <Carte className="flex flex-col gap-1">
           <span className="text-[13px] text-doux">{duree || enReps ? 'Séries faites' : '1RM estimé'}</span>
@@ -138,7 +138,7 @@ function VueExercices() {
   )
 }
 
-function Courbe({ points, unite }) {
+function Courbe({ points, unite, format = (v) => `${String(v).replace('.', ',')} ${unite}` }) {
   const L = 320, H = 160, m = { g: 8, d: 8, h: 22, b: 20 }
   if (!points.length) return null
   const vals = points.map((p) => p.valeur)
@@ -150,13 +150,13 @@ function Courbe({ points, unite }) {
   const lx = x(points.length - 1)
   return (
     <svg viewBox={`0 0 ${L} ${H}`} className="w-full h-auto" role="img"
-      aria-label={`Évolution de ${points[0].valeur} à ${dernier.valeur} ${unite}`}>
+      aria-label={`Évolution de ${format(points[0].valeur)} à ${format(dernier.valeur)}`}>
       <line x1={m.g} y1={H - m.b} x2={L - m.d} y2={H - m.b} stroke="#3A3E45" />
       <polyline fill="none" stroke="#FF7A1A" strokeWidth="3" strokeLinecap="round" strokeLinejoin="round"
         points={points.map((p, i) => `${x(i)},${y(p.valeur)}`).join(' ')} />
       {points.map((p, i) => <circle key={i} cx={x(i)} cy={y(p.valeur)} r={i === points.length - 1 ? 5 : 3} fill="#FF7A1A" />)}
       <text x={Math.min(lx, L - 60)} y={Math.max(14, y(dernier.valeur) - 10)} fill="#F2F3F5" fontSize="12" fontWeight="600" textAnchor="start">
-        {String(dernier.valeur).replace('.', ',')} {unite}
+        {format(dernier.valeur)}
       </text>
       <text x={m.g} y={H - 4} fill="#9BA1A9" fontSize="11">{dateLisible(points[0].date)}</text>
       {points.length > 1 && <text x={L - m.d} y={H - 4} fill="#9BA1A9" fontSize="11" textAnchor="end">{dateLisible(dernier.date)}</text>}

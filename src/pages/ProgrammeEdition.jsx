@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react'
+import { dureeLisible } from '../lib/stats'
 import { useNavigate, useParams } from 'react-router-dom'
 import { useLiveQuery } from 'dexie-react-hooks'
 import { db, vivants, enregistrer, supprimer, nouvelId } from '../lib/db'
@@ -91,7 +92,7 @@ export default function ProgrammeEdition() {
             <div className="grid grid-cols-3 gap-2">
               <ChampNombre libelle="Séries" valeur={l.seriesCibles} onValider={(v) => majLigne(l, { seriesCibles: Math.min(50, Math.max(1, v)) })} />
               <ChampTexte libelle="Reps" valeur={l.repsCibles} onValider={(v) => majLigne(l, { repsCibles: v })} />
-              <ChampNombre libelle="Repos (s)" valeur={l.reposSecondes} onValider={(v) => majLigne(l, { reposSecondes: Math.min(3600, Math.max(0, v)) })} />
+              <ChampRepos valeur={l.reposSecondes} onValider={(v) => majLigne(l, { reposSecondes: v })} />
             </div>
           </Carte>
         ))}
@@ -118,6 +119,20 @@ function ChampNombre({ libelle, valeur, onValider }) {
       <input type="number" inputMode="numeric" value={v} onChange={(e) => setV(e.target.value)} onFocus={(e) => e.target.select()}
         onBlur={() => { const n = parseInt(v, 10); if (Number.isFinite(n) && n !== valeur) onValider(n); else setV(String(valeur)) }}
         className="h-11 rounded-xl bg-carte2 px-3 text-base text-texte outline-none text-center" />
+    </label>
+  )
+}
+
+// Repos : liste de durées lisibles (roue de choix sur iPhone) plutôt qu'un nombre de secondes.
+const REPOS = [0, 15, 30, 45, 60, 75, 90, 120, 150, 180, 240, 300]
+function ChampRepos({ valeur, onValider }) {
+  const options = REPOS.includes(valeur) ? REPOS : [...REPOS, valeur].sort((a, b) => a - b)
+  return (
+    <label className="flex flex-col gap-1 text-xs text-doux">Repos
+      <select value={valeur} onChange={(e) => onValider(Math.min(3600, Math.max(0, parseInt(e.target.value, 10) || 0)))}
+        className="h-11 rounded-xl bg-carte2 px-2 text-[15px] text-texte outline-none text-center appearance-none">
+        {options.map((s) => <option key={s} value={s}>{s === 0 ? 'Aucun' : dureeLisible(s)}</option>)}
+      </select>
     </label>
   )
 }
