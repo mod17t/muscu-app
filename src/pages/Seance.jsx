@@ -10,6 +10,8 @@ import { resumeSerie, fourchette, dateLisible } from '../lib/stats'
 import { Feuille, BoutonPrincipal, BoutonSecondaire, IcoCheck, IcoGauche, IcoDroite, IcoListe, IcoPlus, IcoCroix, IcoVideo, IcoEtoile, IcoInfo, Objectif } from '../components/ui'
 import { objectifSeance } from '../lib/programmeDefaut'
 import { techniqueDe, lienVideo } from '../lib/techniques'
+import { guidageActif, routineEchauffement, routineEtirements, zoneDeSeance } from '../lib/mouvements'
+import Guidage from '../components/Guidage'
 
 // Garde l'écran allumé pendant la séance (si le téléphone le permet).
 function useEcranAllume() {
@@ -55,6 +57,9 @@ export default function Seance() {
   const ligne = plan[index]
   const exos = useMemo(() => new Map((donnees?.exercices ?? []).map((e) => [e.id, e])), [donnees])
   const exo = ligne ? exos.get(ligne.exerciceId) : null
+  // Zone travaillée : choisit l'échauffement et les étirements adaptés.
+  const zone = useMemo(() => zoneDeSeance(plan.map((l) => exos.get(l.exerciceId)?.muscle)), [plan, exos])
+  const [etirements, setEtirements] = useState(null) // { id } : séance enregistrée, étirements proposés
   const seriesExo = (donnees?.series ?? []).filter((s) => ligne && s.exerciceId === ligne.exerciceId).sort((a, b) => a.numero - b.numero)
   const faites = seriesExo.length
   // Numéro de la prochaine série : le plus grand + 1 (une série supprimée ne crée pas de doublon).
@@ -80,6 +85,15 @@ export default function Seance() {
   }, [ligne?.exerciceId, active?.seanceId, numero, exos.size])
 
   const chrono = useChrono(donnees?.seance?.debut)
+
+  const versBilan = (id) => nav(id ? `/historique/${id}` : '/', { replace: true, state: { bravo: true } })
+  if (etirements) {
+    return (
+      <Guidage type="etirements" zone={zone} routine={routineEtirements(zone)} onTerminer={() => versBilan(etirements.id)}
+        conseilFin="Pense à boire et à manger des protéines dans les heures qui viennent."
+        entete={<span className="anim-pop h-9 px-3.5 rounded-full bg-ok/15 text-ok text-sm font-semibold flex items-center gap-2"><IcoCheck taille={18} />Séance enregistrée</span>} />
+    )
+  }
 
   if (!active) return <Navigate to="/" replace />
   if (!donnees) return <div className="min-h-dvh bg-fond" />
@@ -130,7 +144,8 @@ export default function Seance() {
     minuteur.arreter()
     const id = await terminerSeance()
     jouer('fin')
-    nav(id ? `/historique/${id}` : '/', { replace: true, state: { bravo: true } })
+    if (id && guidageActif()) setEtirements({ id })
+    else versBilan(id)
   }
 
   const ajouterExercice = (exerciceId) => {
@@ -154,6 +169,18 @@ export default function Seance() {
     },
   }
   const volume = donnees.series.reduce((t, s) => t + (s.poidsKg ?? 0) * (s.reps ?? 0), 0)
+
+  // Au lancement (aucune série encore), l'échauffement guidé est proposé une fois.
+  if (!minuteur.actif && !active.echauffement && donnees.series.length === 0 && guidageActif()) {
+    const premier = exos.get(plan[0]?.exerciceId)
+    return (
+      <Guidage type="echauffement" zone={zone} routine={routineEchauffement(zone)}
+        onTerminer={(fait) => maj({ echauffement: fait ? 'fait' : 'passe' })}
+        conseilFin={!premier ? 'Fais ta première série un peu plus légère pour finir de chauffer.'
+          : premier.type === 'duree' ? `Premier exercice : ${premier.nom}. Commence à allure douce pour finir de chauffer.`
+            : `Premier exercice : ${premier.nom}. Fais ta première série un peu plus légère pour finir de chauffer.`} />
+    )
+  }
 
   if (minuteur.actif) {
     return (
