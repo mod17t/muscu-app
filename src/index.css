@@ -37,17 +37,19 @@ button:active, a:active { transform: scale(0.97); }
 .no-scrollbar { scrollbar-width: none; }
 .no-scrollbar::-webkit-scrollbar { display: none; }
 
-/* ---------- Animations douces (coupées si « Réduire les animations » est activé) ---------- */
+/* ---------- Animations douces (coupées si « Réduire les animations » est activé) ----------
+   « backwards » : une fois finie, l'animation ne laisse aucun transform sur l'élément
+   (sinon Safari enferme les éléments « fixed » à l'intérieur, comme les feuilles). */
 @keyframes apparition { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: none; } }
 @keyframes fondu { from { opacity: 0; } to { opacity: 1; } }
 @keyframes feuille { from { transform: translateY(100%); } to { transform: none; } }
 @keyframes pop { 0% { opacity: 0; transform: scale(0.6); } 60% { opacity: 1; transform: scale(1.08); } 100% { transform: scale(1); } }
 @keyframes battement { 0%, 100% { transform: scale(1); } 50% { transform: scale(1.045); } }
 
-.anim-apparition { animation: apparition 0.24s cubic-bezier(0.2, 0.8, 0.2, 1) both; }
-.anim-fondu { animation: fondu 0.2s ease-out both; }
-.anim-feuille { animation: feuille 0.3s cubic-bezier(0.2, 0.8, 0.2, 1) both; }
-.anim-pop { animation: pop 0.38s cubic-bezier(0.2, 0.8, 0.2, 1) both; }
+.anim-apparition { animation: apparition 0.24s cubic-bezier(0.2, 0.8, 0.2, 1) backwards; }
+.anim-fondu { animation: fondu 0.2s ease-out backwards; }
+.anim-feuille { animation: feuille 0.3s cubic-bezier(0.2, 0.8, 0.2, 1) backwards; }
+.anim-pop { animation: pop 0.38s cubic-bezier(0.2, 0.8, 0.2, 1) backwards; }
 .anim-battement { animation: battement 1s ease-in-out infinite; }
 
 /* Retour visuel au toucher : chaque bouton s'enfonce légèrement. */

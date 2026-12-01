@@ -1,3 +1,4 @@
+import { createPortal } from 'react-dom'
 import { NavLink, useNavigate } from 'react-router-dom'
 
 // --- Icônes (traits simples) ---
@@ -129,16 +130,19 @@ export function Compteur({ libelle, valeur, onChange, pas = 1, min = 0, max = 10
 }
 
 // Feuille modale qui monte du bas.
+// Rendue directement dans <body> : une page animée (ou tout parent avec un
+// transform) ne peut plus enfermer la feuille ni la passer sous la barre d'onglets.
 export function Feuille({ ouverte, onFermer, titre, children }) {
   if (!ouverte) return null
-  return (
+  return createPortal(
     <div className="anim-fondu fixed inset-0 z-40 flex items-end bg-black/60 backdrop-blur-[2px]" onClick={onFermer}>
       <div className="anim-feuille w-full max-h-[85dvh] overflow-y-auto bg-[#16181B] rounded-t-3xl p-5 pb-safe" onClick={(e) => e.stopPropagation()}>
         <div className="mx-auto mb-4 h-1.5 w-10 rounded-full bg-bord" />
         {titre && <h2 className="font-titre text-xl font-bold mb-4">{titre}</h2>}
         {children}
       </div>
-    </div>
+    </div>,
+    document.body,
   )
 }
 
@@ -186,9 +190,10 @@ export function Recherche({ valeur, onChange, placeholder, onEntree, ...p }) {
 // Petit message temporaire au-dessus de la barre d'onglets.
 export function Toast({ message }) {
   if (!message) return null
-  return (
+  return createPortal(
     <div role="status" key={message} className="anim-apparition fixed left-4 right-4 bottom-28 z-30 rounded-2xl bg-[#2C3036] border border-bord px-4 py-3 text-sm shadow-xl">
       {message}
-    </div>
+    </div>,
+    document.body,
   )
 }
