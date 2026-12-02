@@ -34,6 +34,25 @@ export async function demarrerSeance(programmeId) {
   return id
 }
 
+// Séance hors programme avec un plan déjà prêt (calisthenics, mobilité).
+// sansGuidage : pas d'échauffement ni d'étirements guidés (séance de mobilité).
+export async function demarrerSeancePlan(nom, plan, { sansGuidage = false } = {}) {
+  if (!plan?.length) throw new Error('Séance vide.')
+  const id = nouvelId()
+  await enregistrer('seances', {
+    id, date: dateDuJour(), programmeId: null, nomProgramme: String(nom).slice(0, 100),
+    debut: Date.now(), fin: null, note: '',
+  })
+  ecrireSeanceActive({
+    seanceId: id,
+    index: 0,
+    plan: plan.map((l) => ({ exerciceId: l.exerciceId, seriesCibles: l.seriesCibles, repsCibles: l.repsCibles, reposSecondes: l.reposSecondes })),
+    ...(sansGuidage ? { sansGuidage: true } : {}),
+  })
+  synchroBientot()
+  return id
+}
+
 export async function terminerSeance() {
   const a = lireSeanceActive()
   if (!a) return null

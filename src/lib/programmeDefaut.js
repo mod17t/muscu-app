@@ -1,3 +1,4 @@
+import { CALI_EX, MOBILITE_EX } from './calisthenics'
 import { db, lireMeta, ecrireMeta } from './db'
 
 // Plannings prêts à l'emploi. Chaque compte reçoit tous les plannings et choisit
@@ -617,7 +618,7 @@ const PROGS = [
   },
 ]
 
-const VERSION_PROGRAMMES = 5 // v5 : Morgane 4 jours, bonus bras et abdos du V-Taper
+const VERSION_PROGRAMMES = 6 // v6 : exercices calisthenics et mobilité ; v5 : v5 : Morgane 4 jours, bonus bras et abdos du V-Taper
 
 // Programmes revus dans une version : ils remplacent l'ancienne version installée,
 // seulement si tu n'y as jamais touché.
@@ -650,7 +651,7 @@ export async function installerProgrammeDefaut() {
   const version = (await lireMeta('versionProgrammes')) ?? ((await lireMeta('programmeDefautInstalle')) ? 1 : 0)
   if (version >= VERSION_PROGRAMMES) return
   await db.transaction('rw', db.exercices, db.programmes, db.lignes, db.meta, async () => {
-    for (const [id, [nom, muscle, type]] of Object.entries(EX)) {
+    for (const [id, [nom, muscle, type]] of Object.entries({ ...EX, ...CALI_EX, ...MOBILITE_EX })) {
       // updatedAt = 0 : toute version déjà modifiée dans le cloud passe devant.
       if (!(await db.exercices.get(id))) await db.exercices.put({ id, nom, muscle, type, updatedAt: 0, dirty: 1, deleted: 0 })
     }

@@ -171,7 +171,7 @@ export default function Seance() {
     minuteur.arreter()
     const id = await terminerSeance()
     jouer('fin')
-    if (id && guidageActif()) setEtirements({ id })
+    if (id && guidageActif() && !active.sansGuidage) setEtirements({ id })
     else versBilan(id)
   }
 
@@ -198,7 +198,7 @@ export default function Seance() {
   const volume = donnees.series.reduce((t, s) => t + (s.poidsKg ?? 0) * (s.reps ?? 0), 0)
 
   // Au lancement (aucune série encore), l'échauffement guidé est proposé une fois.
-  if (!minuteur.actif && !active.echauffement && donnees.series.length === 0 && guidageActif()) {
+  if (!minuteur.actif && !active.echauffement && !active.sansGuidage && donnees.series.length === 0 && guidageActif()) {
     const premier = exos.get(plan[0]?.exerciceId)
     return (
       <Guidage type="echauffement" zone={zone} routine={routineEchauffement(zone)}
@@ -617,8 +617,11 @@ function EditionSerie({ serie, type = 'charge', onFermer }) {
 export function ChoixExercice({ exercices, onChoisir }) {
   const [filtre, setFiltre] = useState('')
   const [nouveau, setNouveau] = useState(null)
-  const liste = exercices.filter((e) => !e.deleted && e.nom.toLowerCase().includes(filtre.toLowerCase()))
-    .sort((a, b) => a.nom.localeCompare(b.nom, 'fr'))
+  // Recherche : nom exact, puis noms qui commencent par le texte, puis le reste (ordre alphabétique).
+  const q = filtre.trim().toLowerCase()
+  const rang = (nom) => (!q ? 0 : nom.toLowerCase() === q ? 0 : nom.toLowerCase().startsWith(q) ? 1 : 2)
+  const liste = exercices.filter((e) => !e.deleted && e.nom.toLowerCase().includes(q))
+    .sort((a, b) => rang(a.nom) - rang(b.nom) || a.nom.localeCompare(b.nom, 'fr'))
 
   const creer = async () => {
     if (!nouveau.nom.trim()) return

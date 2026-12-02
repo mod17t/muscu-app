@@ -33,6 +33,7 @@ export const IcoHorloge = (p) => <Svg {...p}><circle cx="12" cy="12" r="8.5" /><
 export const IcoVideo = (p) => <Svg {...p}><rect x="3" y="5.5" width="18" height="13" rx="3" /><path d="M10.5 9.5v5l4.2-2.5z" fill="currentColor" /></Svg>
 export const IcoInfo = (p) => <Svg {...p}><circle cx="12" cy="12" r="8.5" /><path d="M12 11v5M12 8h.01" /></Svg>
 export const IcoCible = (p) => <Svg {...p}><circle cx="12" cy="12" r="8.5" /><circle cx="12" cy="12" r="4.5" /><circle cx="12" cy="12" r="0.8" fill="currentColor" /></Svg>
+export const IcoCali = (p) => <Svg {...p}><path d="M3 4h18M8 4l2.2 5.5h3.6L16 4" /><circle cx="12" cy="12" r="1.7" /><path d="M12 14v3.5M12 17.5L9.5 21M12 17.5l2.5 3.5" /></Svg>
 export const IcoNuage = (p) => <Svg {...p}><path d="M7 18a5 5 0 0 1-.6-10A6 6 0 0 1 18 9a4.5 4.5 0 0 1-.5 9z" /></Svg>
 
 // --- Barre d'onglets du bas ---
@@ -42,6 +43,7 @@ const ONGLETS = [
   { to: '/progres', label: 'Progrès', Ico: IcoCourbe },
   { to: '/nutrition', label: 'Nutrition', Ico: IcoPomme },
   { to: '/calendrier', label: 'Calendrier', Ico: IcoCalendrier },
+  { to: '/calisthenics', label: 'Cali', Ico: IcoCali },
 ]
 
 export function BarreOnglets() {
@@ -49,10 +51,10 @@ export function BarreOnglets() {
     <nav className="fixed bottom-0 inset-x-0 z-20 flex border-t border-carte2 bg-[#141518]/95 backdrop-blur px-2 pt-1.5 pb-safe">
       {ONGLETS.map(({ to, label, Ico, fin }) => (
         <NavLink key={to} to={to} end={fin}
-          className={({ isActive }) => `flex-1 flex flex-col items-center gap-0.5 py-1.5 text-[11px] font-medium ${isActive ? 'text-accent' : 'text-doux'}`}>
+          className={({ isActive }) => `flex-1 min-w-0 flex flex-col items-center gap-0.5 py-1.5 text-[11px] font-medium ${isActive ? 'text-accent' : 'text-doux'}`}>
           {({ isActive }) => (
             <>
-              <span className={`h-8 w-14 rounded-full flex items-center justify-center transition-colors duration-200 ${isActive ? 'bg-accent/15' : ''}`}><Ico /></span>
+              <span className={`h-8 w-12 rounded-full flex items-center justify-center transition-colors duration-200 ${isActive ? 'bg-accent/15' : ''}`}><Ico /></span>
               {label}
             </>
           )}

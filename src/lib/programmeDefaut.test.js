@@ -48,7 +48,7 @@ describe('programme par défaut', () => {
       ['morgane4-4', 'morgane4', 'principal'],
     ])
     expect(await lireMeta('programmeDefautInstalle')).toBe(true)
-    expect(await lireMeta('versionProgrammes')).toBe(5)
+    expect(await lireMeta('versionProgrammes')).toBe(6)
     // Chaque planning a autant de séances principales que de jours annoncés
     // (Push Pull Legs : 3 séances faites deux fois par semaine).
     for (const pl of Object.values(PLANNINGS)) {
@@ -122,11 +122,11 @@ describe('programme par défaut', () => {
     }
   })
 
-  it('70 exercices avec un type valide et une fiche technique (gainage en durée, tractions et pompes au poids du corps)', async () => {
+  it('119 exercices (dont calisthenics et mobilité) avec un type valide et une fiche technique (gainage en durée, tractions et pompes au poids du corps)', async () => {
     await installerProgrammeDefaut()
     const exos = await db.exercices.toArray()
-    expect(exos).toHaveLength(70)
-    expect(new Set(exos.map((e) => e.nom)).size).toBe(70)
+    expect(exos).toHaveLength(119)
+    expect(new Set(exos.map((e) => e.nom)).size).toBe(119)
     for (const e of exos) {
       const t = techniqueDe(e.id)
       expect(t, e.id).toBeTruthy()
@@ -250,7 +250,7 @@ describe('programme par défaut', () => {
     await installerProgrammeDefaut()
     expect(await db.programmes.count()).toBe(32)
     expect(await db.lignes.count()).toBe(207)
-    expect(await db.exercices.count()).toBe(70)
+    expect(await db.exercices.count()).toBe(119)
     expect((await db.programmes.get('prog-upper')).nom).toBe('Upper V2')
   })
 

@@ -1,3 +1,4 @@
+import { TECHNIQUES_CALI } from './techniquesCali'
 // Démonstration de chaque exercice fourni avec l'appli : 3 points clés, l'erreur
 // la plus courante, et une recherche vidéo (YouTube) pour voir le mouvement.
 // Les exercices créés à la main ont seulement le lien vidéo.
@@ -300,6 +301,7 @@ export const TECHNIQUES = {
     etapes: ['Debout, accroupis-toi et pose les mains au sol.', 'Saute les pieds en arrière en planche, puis ramène-les.', 'Relève-toi en sautant. Plus facile : sans saut, en marchant les pieds.'],
     erreur: 'Laisser le bassin tomber en position de planche.',
   },
+  ...TECHNIQUES_CALI,
 }
 
 export const techniqueDe = (exerciceId) => TECHNIQUES[exerciceId] ?? null
