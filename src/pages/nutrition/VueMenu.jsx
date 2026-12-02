@@ -5,9 +5,10 @@ import { recetteParId, recettesPour } from '../../lib/recettes'
 import { alimentParId, formatQte, formatPrix, normaliserTexte } from '../../lib/aliments'
 import {
   CRENEAUX, CIBLES, JOURS_POSSIBLES, BUDGET_SEMAINE, budgetPour, genererMenu, changerRecette, poserRecette, menuVide,
-  totalJour, resumeMenu, articlesDuMenu, dateDuJourMenu, portionDe, nouvelleGraine, momentsSansFavori,
+  totalJour, resumeMenu, microsDuMenu, articlesDuMenu, dateDuJourMenu, portionDe, nouvelleGraine, momentsSansFavori,
 } from '../../lib/menus'
 import { ajouterArticles } from '../../lib/courses'
+import PanneauMicros from './PanneauMicros'
 import { synchroBientot } from '../../lib/sync'
 import { jouer } from '../../lib/sons'
 import { dateLisible } from '../../lib/stats'
@@ -71,7 +72,7 @@ export default function VueMenu({ profil, notifier, aller, favoris = new Set() }
         <h2 className="font-titre text-xl font-bold">Ton menu de la semaine</h2>
         <p className="text-sm text-clair leading-relaxed">
           L’appli compose un menu pour {profil.nom} : 4 repas par jour, au moins {nombre(cible.kcal)} kcal et {cible.prot} g de protéines chaque jour,
-          pour {BUDGET_SEMAINE} € de courses maximum la semaine. Un menu différent à chaque fois. Tu changes ce que tu veux, puis ta liste de courses se remplit en un appui.
+          pour {BUDGET_SEMAINE} € de courses maximum la semaine, avec les vitamines et minéraux du jour (fer, magnésium, B12, zinc, oméga-3…). Un menu différent à chaque fois. Tu changes ce que tu veux, puis ta liste de courses se remplit en un appui.
         </p>
         <Options nbJours={nbJours} setNbJours={setNbJours} depuisFavoris={depuisFavoris} setDepuisFavoris={setDepuisFavoris} nbFavoris={favoris.size} />
         <BoutonPrincipal onClick={generer}>Créer mon menu</BoutonPrincipal>
@@ -96,6 +97,7 @@ export default function VueMenu({ profil, notifier, aller, favoris = new Set() }
             {!resume.dansLeBudget && <span className="block text-[13px] mt-0.5">Au-dessus du budget : touche ↻ sur un plat cher, ou compose un nouveau menu.</span>}
           </div>
         )}
+        {resume.repas > 0 && <PanneauMicros micros={microsDuMenu(menu)} />}
         <BoutonPrincipal onClick={courses} disabled={!resume.repas}><IcoPanier taille={20} />Faire ma liste de courses</BoutonPrincipal>
         <div className="flex gap-2">
           <BoutonSecondaire className="flex-1 h-12 flex items-center justify-center gap-1.5" onClick={() => setRemplacer(true)}><IcoRafraichir taille={18} />Nouveau menu</BoutonSecondaire>

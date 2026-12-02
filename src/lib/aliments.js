@@ -8,6 +8,7 @@
 // Viandes et poissons : poids crus.
 
 import { RAYONS } from './rayons'
+import { microsDe } from './micros'
 
 export { RAYONS }
 
@@ -37,6 +38,7 @@ export const ALIMENTS = [
   a('porc', 'Filet mignon de porc', 'viandes', 'boucherie', 'g', 120, 21, 150, 14, 'Maigre, souvent en promo', { mots: ['porc'], portionTxt: '150 g (cru)', porc: true }),
   a('jambon', 'Jambon blanc dégraissé (porc)', 'viandes', 'boucherie', 'g', 110, 21, 80, 14, 'Des protéines sans cuisson', { mots: ['jambon'], portionTxt: '2 tranches (80 g)', porc: true }),
   a('blanc-dinde', 'Blanc de dinde en tranches', 'viandes', 'boucherie', 'g', 105, 22, 80, 14, 'Comme le jambon, sans porc', { mots: ['blanc de dinde', 'blanc de poulet', 'jambon de dinde', 'jambon de poulet'], portionTxt: '2 tranches (80 g)' }),
+  a('foie-volaille', 'Foies de volaille', 'viandes', 'boucherie', 'g', 120, 18, 100, 7, 'Champion du fer et de la B12 (une fois par semaine suffit)', { mots: ['foie', 'foies de volaille', 'foie de poulet'], portionTxt: '100 g (cru)' }),
   a('saumon', 'Pavé de saumon', 'viandes', 'boucherie', 'g', 200, 20, 120, 24, 'Oméga-3 pour la peau et le cœur', { mots: ['saumon'], portionTxt: '1 pavé (120 g)' }),
   a('saumon-fume', 'Saumon fumé', 'viandes', 'frais', 'g', 180, 22, 50, 35, 'Oméga-3, prêt à manger', { portionTxt: '2 tranches (50 g)' }),
   a('thon', 'Thon au naturel', 'viandes', 'epicerie', 'pc', 120, 27, 1, 1.8, 'Pas cher, se garde des mois', { mots: ['thon'], pc: ['boîte', 'boîtes'], portionTxt: '1 boîte (≈ 105 g égouttés)' }),
@@ -136,6 +138,7 @@ export const ALIMENTS = [
   a('cacahuetes', 'Cacahuètes nature', 'gras', 'petit-dej', 'g', 590, 25, 30, 6, 'Le plus de protéines des oléagineux', { portionTxt: '1 poignée (30 g)' }),
   a('beurre-cacahuete', 'Beurre de cacahuète', 'gras', 'petit-dej', 'g', 600, 25, 15, 9, 'Des calories faciles et de bons gras', { cs: 15, portionTxt: '1 c. à soupe' }),
   a('chia', 'Graines de chia', 'gras', 'petit-dej', 'g', 490, 17, 12, 12, 'Oméga-3 et fibres', { cs: 12, portionTxt: '1 c. à soupe' }),
+  a('graines-courge', 'Graines de courge', 'gras', 'petit-dej', 'g', 560, 30, 15, 16, 'Magnésium, zinc et fer en une poignée', { mots: ['graines de courge', 'pepins de courge'], portionTxt: '1 c. à soupe (15 g)', cs: 10 }),
   a('sesame', 'Graines de sésame', 'gras', 'epicerie', 'g', 600, 18, 8, 10, 'Calcium et croquant', { cs: 8, portionTxt: '1 c. à soupe' }),
 
   // --- Petits plus ---
@@ -163,7 +166,7 @@ export function enUniteDeBase(al, q, u = al.u) {
 
 export function apports(al, qBase) {
   const f = al.u === 'pc' ? qBase : qBase / 100
-  return { kcal: al.kcal * f, prot: al.prot * f }
+  return { kcal: al.kcal * f, prot: al.prot * f, micros: microsDe(al, qBase) }
 }
 
 export function cout(al, qBase) {

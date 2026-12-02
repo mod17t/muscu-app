@@ -5,6 +5,7 @@
 
 import { recettesPour, recetteParId } from './recettes'
 import { alimentParId, apports, cout } from './aliments'
+import { NUTRIMENTS, cibleMicro, cibleAssiette, microsVides, ajouterMicros } from './micros'
 
 export const CRENEAUX = [
   { id: 'matin', nom: 'Petit-déj', moment: 'matin' },
@@ -29,8 +30,23 @@ const cibleDe = (profilId) => CIBLES[profilId] ?? CIBLES.kader
 
 // « En plus » simples et bon marché, propres à chaque profil.
 const EXTRAS = {
-  kader: [['lait-entier', 250], ['avoine', 60], ['banane', 1], ['pain-complet', 60], ['beurre-cacahuete', 30], ['oeufs', 2], ['yaourt', 1], ['skyr', 150]],
-  morgane: [['yaourt', 1], ['banane', 1], ['pomme', 1], ['lait-demi', 250], ['skyr', 150], ['oeufs', 2], ['amandes', 20], ['kiwi', 2]],
+  kader: [['lait-entier', 250], ['avoine', 60], ['banane', 1], ['pain-complet', 60], ['beurre-cacahuete', 30], ['oeufs', 2], ['yaourt', 1], ['skyr', 150], ['kiwi', 2], ['orange', 1], ['noix', 30], ['carotte', 150]],
+  morgane: [['yaourt', 1], ['banane', 1], ['pomme', 1], ['lait-demi', 250], ['skyr', 150], ['oeufs', 2], ['amandes', 20], ['kiwi', 2], ['orange', 1], ['noix', 20], ['carotte', 150]],
+}
+
+// Vitamines et minéraux : repère par jour (part par l'assiette pour la vitamine D).
+// Ils sont visés en moyenne sur le menu (un jour plus riche compense un autre),
+// comme le recommandent les repères nutritionnels.
+const ciblesMicros = new Map()
+export function ciblesMicrosDe(profilId) {
+  if (!ciblesMicros.has(profilId)) ciblesMicros.set(profilId, NUTRIMENTS.map((n) => cibleAssiette(n, profilId)))
+  return ciblesMicros.get(profilId)
+}
+// Manque relatif (0 à 12) : somme des parts manquantes de chaque nutriment.
+function manqueMicros(micros, cibles, n = 1) {
+  let m = 0
+  for (let i = 0; i < cibles.length; i++) m += Math.max(0, 1 - micros[i] / (cibles[i] * n))
+  return m
 }
 export const extrasPossibles = (profilId) => EXTRAS[profilId] ?? EXTRAS.kader
 const infosExtras = new Map()
@@ -68,6 +84,8 @@ const recettesDuJour = (jour) => (jour ? CRENEAU_IDS.map((c) => jour[c]).filter(
 // Les 81 combinaisons de portions sont toutes essayées ; les « en plus » sont
 // ajoutés au meilleur rapport (manque comblé / prix).
 // ---------------------------------------------------------------------------
+// Poids d'un nutriment manquant à 100 % sur un jour, en euros « équivalents ».
+const POIDS_MICROS_JOUR = 3
 const COMBINAISONS = []
 for (const a of PORTIONS) for (const b of PORTIONS) for (const c of PORTIONS) for (const d of PORTIONS) COMBINAISONS.push([a, b, c, d])
 
@@ -78,37 +96,46 @@ export function ajusterJour(profilId, jour) {
   if (!presentes) return { ...jour, portions: {}, extras: [] }
   const avecExtras = presentes >= 3 // menu fait à la main et incomplet : on ne rajoute rien
   const extras = extrasInfos(profilId)
+  const cm = ciblesMicrosDe(profilId)
   let meilleur = null
   for (const combo of COMBINAISONS) {
     let kcal = 0, prot = 0, prix = 0, inutile = false
+    const micros = microsVides()
     for (let i = 0; i < 4; i++) {
       const r = recs[i]
       if (!r) { if (combo[i] !== 1) inutile = true; continue }
       kcal += r.kcal * combo[i]; prot += r.prot * combo[i]; prix += r.prix * combo[i]
+      ajouterMicros(micros, r.micros, combo[i])
     }
     if (inutile || kcal > cible.kcal * PLAFOND) continue
     const choisis = []
     if (avecExtras) {
       const pris = new Set()
-      while (choisis.length < 4 && (kcal < cible.kcal || prot < cible.prot)) {
+      while (choisis.length < 4) {
+        const avant = manqueMicros(micros, cm)
         let top = null, ratio = 0
         for (let k = 0; k < extras.length; k++) {
           if (pris.has(k)) continue
           const e = extras[k]
           if (kcal + e.kcal > cible.kcal * PLAFOND) continue
-          const gain = Math.min(Math.max(0, cible.kcal - kcal), e.kcal) / cible.kcal + Math.min(Math.max(0, cible.prot - prot), e.prot) / cible.prot
+          const base = Math.min(Math.max(0, cible.kcal - kcal), e.kcal) / cible.kcal + Math.min(Math.max(0, cible.prot - prot), e.prot) / cible.prot
+          const vit = (avant - manqueMicros(ajouterMicros([...micros], e.micros), cm)) * POIDS_MICROS_JOUR
+          // Pour les seules vitamines, un « en plus » doit valoir son prix.
+          if (base <= 0 && vit <= e.prix) continue
+          const gain = base + vit
           if (gain > 0 && gain / e.prix > ratio) { ratio = gain / e.prix; top = k }
         }
         if (top == null) break
         pris.add(top)
         const e = extras[top]
         kcal += e.kcal; prot += e.prot; prix += e.prix
+        ajouterMicros(micros, e.micros)
         choisis.push(top)
       }
     }
     const manque = Math.max(0, cible.kcal - kcal) / cible.kcal + Math.max(0, cible.prot - prot) / cible.prot
     // Un manque coûte cher (10 € pour 100 % manquant) : on paie d'abord les apports, puis le moins cher.
-    const score = prix + manque * 10 + (kcal - cible.kcal) / cible.kcal * 0.5
+    const score = prix + manque * 10 + (kcal - cible.kcal) / cible.kcal * 0.5 + manqueMicros(micros, cm) * POIDS_MICROS_JOUR
     if (!meilleur || score < meilleur.score) meilleur = { score, combo, choisis }
   }
   if (!meilleur) meilleur = { combo: [1, 1, 1, 1], choisis: [] }
@@ -120,19 +147,42 @@ export function ajusterJour(profilId, jour) {
 // Calories, protéines et prix d'un jour (recettes avec leurs portions + en plus).
 export function totalJour(jour) {
   let kcal = 0, prot = 0, prix = 0
+  const micros = microsVides()
   for (const c of CRENEAU_IDS) {
     const r = recetteParId(jour?.[c])
     const f = portionDe(jour, c)
-    if (r) { kcal += r.kcal * f; prot += r.prot * f; prix += r.prix * f }
+    if (r) { kcal += r.kcal * f; prot += r.prot * f; prix += r.prix * f; ajouterMicros(micros, r.micros, f) }
   }
   for (const [id, q] of jour?.extras ?? []) {
     const al = alimentParId(id)
     if (!al) continue
     const e = apports(al, q)
     kcal += e.kcal; prot += e.prot; prix += cout(al, q)
+    ajouterMicros(micros, e.micros)
   }
-  return { kcal: Math.round(kcal / 10) * 10, prot: Math.round(prot), prix: Math.round(prix * 100) / 100 }
+  return { kcal: Math.round(kcal / 10) * 10, prot: Math.round(prot), prix: Math.round(prix * 100) / 100, micros }
 }
+
+// Vitamines et minéraux du menu : moyenne par jour et part du repère.
+export function microsDuMenu(menu) {
+  const jours = menu.jours.filter((j) => recettesDuJour(j).length)
+  const n = Math.max(1, jours.length)
+  const somme = microsVides()
+  for (const j of jours) ajouterMicros(somme, totalJour(j).micros)
+  return NUTRIMENTS.map((nu, i) => {
+    const moyenne = somme[i] / n
+    const cible = cibleMicro(nu, menu.id)
+    const assiette = cibleAssiette(nu, menu.id)
+    return { ...nu, moyenne, cible, assiette, part: moyenne / cible, atteint: jours.length > 0 && moyenne >= assiette * TOLERANCE }
+  })
+}
+const microsAtteints = (profilId, jours) => {
+  const somme = microsVides()
+  for (const j of jours) ajouterMicros(somme, totalJour(j).micros)
+  return manqueMicros(somme, ciblesMicrosDe(profilId).map((c) => c * TOLERANCE), jours.length) === 0
+}
+// Comme pour les calories : 97 % du repère suffit (les valeurs des aliments sont des moyennes).
+const TOLERANCE = 0.97
 const atteint = (profilId, t) => {
   const c = cibleDe(profilId)
   return t.kcal >= c.kcal * 0.97 && t.kcal <= c.kcal * PLAFOND + 10 && t.prot >= c.prot * 0.97
@@ -184,12 +234,13 @@ function penaliteVariete(jours, avant) {
   jours.forEach((j, d) => {
     for (const id of recettesDuJour(j)) {
       const n = compte.get(id) ?? 0
-      p += n * 1.2 // chaque répétition dans la semaine
+      p += n * 3 // chaque répétition dans la semaine
       compte.set(id, n + 1)
       if (avant.has(id)) p += 1.3 // déjà dans le menu précédent
-      if (d > 0 && recettesDuJour(jours[d - 1]).includes(id)) p += 4 // deux jours de suite
+      if (d > 0 && recettesDuJour(jours[d - 1]).includes(id)) p += 12 // deux jours de suite
+      if (n >= 1 && recetteParId(id)?.unParSemaine) p += 40 // ex. foies de volaille : une fois par semaine
     }
-    if (j.midi && j.midi === j.soir) p += 6 // même plat midi et soir
+    if (j.midi && j.midi === j.soir) p += 30 // même plat midi et soir
   })
   return p
 }
@@ -202,12 +253,20 @@ function scoreSemaine(profilId, jours, budget, avant) {
     const c = cibleDe(profilId)
     manque += Math.max(0, c.kcal * 0.97 - t.kcal) / c.kcal + Math.max(0, c.prot * 0.97 - t.prot) / c.prot + Math.max(0, t.kcal - c.kcal * PLAFOND) / c.kcal
   }
-  return Math.max(0, prix - budget * 0.98) * 30 + manque * 250 + prix * 0.12 + penaliteVariete(jours, avant)
+  const somme = microsVides()
+  for (const j of jours) ajouterMicros(somme, totalJour(j).micros)
+  const micros = manqueMicros(somme, ciblesMicrosDe(profilId), jours.length)
+  return Math.max(0, prix - budget * 0.98) * 30 + manque * 250 + micros * POIDS_MICROS_SEMAINE + prix * 0.12 + penaliteVariete(jours, avant)
 }
+// Un nutriment manquant à 100 % sur la semaine pèse autant que 6 € de dépassement.
+const POIDS_MICROS_SEMAINE = 180
 
 // Liste dans le budget, apports atteints chaque jour, et ni plat deux jours de suite ni doublon midi/soir.
 function finie(profilId, jours, budget) {
   if (articlesDuMenu({ id: profilId, jours }).cout > budget * 0.98) return false
+  if (!microsAtteints(profilId, jours)) return false
+  // Assez de plats différents midi et soir (9 sur 14 pour une semaine).
+  if (new Set(jours.flatMap((j) => [j.midi, j.soir])).size < Math.ceil(jours.length * 2 * 0.64)) return false
   return jours.every((j, d) => atteint(profilId, totalJour(j)) && j.midi !== j.soir
     && !recettesDuJour(j).some((id) => d > 0 && recettesDuJour(jours[d - 1]).includes(id)))
 }
@@ -264,6 +323,74 @@ export function genererMenu({ profilId, nbJours = 7, graine = nouvelleGraine(), 
       if (mieux) jours[d] = mieux.j
     }
   }
+  // 4. Variété : si trop de plats reviennent midi et soir, on remplace un doublon par un
+  //    plat pas encore servi qui garde budget, apports du jour et vitamines.
+  const minPlats = Math.ceil(nbJours * 2 * 0.64)
+  for (let essai = 0; essai < 6; essai++) {
+    const plats = jours.flatMap((j) => [j.midi, j.soir])
+    if (new Set(plats).size >= minPlats) break
+    const vus = new Set(plats)
+    let mieux = null
+    jours.forEach((j, d) => {
+      for (const c of ['midi', 'soir']) {
+        if (plats.filter((x) => x === j[c]).length < 2) continue
+        const voisins = new Set([...recettesDuJour(jours[d - 1]), ...recettesDuJour(jours[d + 1])])
+        for (const { r } of P[c]) {
+          if (vus.has(r.id) || voisins.has(r.id)) continue
+          const nj = ajusterJour(profilId, { ...j, [c]: r.id })
+          if (!atteint(profilId, totalJour(nj))) continue
+          const nouveaux = jours.map((x, i) => (i === d ? nj : x))
+          const prix = articlesDuMenu({ id: profilId, jours: nouveaux }).cout
+          if (prix > budget * 0.98 || !microsAtteints(profilId, nouveaux)) continue
+          if (!mieux || prix < mieux.prix) mieux = { prix, d, nj }
+        }
+      }
+    })
+    if (!mieux) break
+    jours[mieux.d] = mieux.nj
+  }
+  // 5. Règles strictes : ni le même plat deux jours de suite, ni midi = soir.
+  //    Chaque doublon restant est remplacé par le plat qui garde le meilleur score.
+  for (let d = 0; d < nbJours; d++) {
+    for (const c of CRENEAUX) {
+      const j = jours[d]
+      const veille = recettesDuJour(jours[d - 1])
+      const lendemain = recettesDuJour(jours[d + 1])
+      const memeJour = CRENEAU_IDS.filter((x) => x !== c.id).map((x) => j[x])
+      const interdit = (id) => veille.includes(id) || lendemain.includes(id) || ((c.id === 'midi' || c.id === 'soir') && memeJour.includes(id))
+      if (!j[c.id] || !interdit(j[c.id])) continue
+      let mieux = null
+      for (const { r } of P[c.id]) {
+        if (interdit(r.id)) continue
+        const nouveaux = jours.map((x, i) => (i === d ? ajusterJour(profilId, { ...x, [c.id]: r.id }) : x))
+        const sc = scoreSemaine(profilId, nouveaux, budget, avant) + (atteint(profilId, totalJour(nouveaux[d])) ? 0 : 1000)
+        if (!mieux || sc < mieux.sc) mieux = { sc, j: nouveaux[d] }
+      }
+      if (mieux) jours[d] = mieux.j
+    }
+  }
+  // 6. Rare : vitamines encore juste en dessous → un seul échange de plat qui les atteint
+  //    en gardant budget, apports du jour et règles (le moins cher).
+  if (!microsAtteints(profilId, jours)) {
+    let mieux = null
+    for (let d = 0; d < nbJours; d++) {
+      for (const c of CRENEAUX) {
+        const autres = new Set([...recettesDuJour(jours[d - 1]), ...recettesDuJour(jours[d + 1]),
+          ...(c.id === 'midi' || c.id === 'soir' ? [jours[d].midi, jours[d].soir] : [])])
+        for (const { r } of P[c.id]) {
+          if (autres.has(r.id) || r.id === jours[d][c.id]) continue
+          const nj = ajusterJour(profilId, { ...jours[d], [c.id]: r.id })
+          if (!atteint(profilId, totalJour(nj))) continue
+          const nouveaux = jours.map((x, i) => (i === d ? nj : x))
+          if (!microsAtteints(profilId, nouveaux)) continue
+          const prix = articlesDuMenu({ id: profilId, jours: nouveaux }).cout
+          if (prix > budget) continue
+          if (!mieux || prix < mieux.prix) mieux = { prix, d, nj }
+        }
+      }
+    }
+    if (mieux) jours[mieux.d] = mieux.nj
+  }
   return { id: profilId, debut, jours, graine }
 }
 
@@ -308,6 +435,7 @@ export function resumeMenu(menu) {
     budget,
     dansLeBudget: prix <= budget,
     joursComplets: menu.jours.filter((j) => atteint(menu.id, totalJour(j))).length,
+    microsOk: microsDuMenu(menu).every((m) => m.atteint),
     repas: menu.jours.reduce((s, j) => s + recettesDuJour(j).length, 0),
   }
 }

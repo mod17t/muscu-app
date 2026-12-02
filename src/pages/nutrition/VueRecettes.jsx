@@ -10,6 +10,24 @@ import { noterRecette } from '../../lib/notation'
 import { PROFILS_NUTRITION } from '../../lib/nutrition'
 import EditeurRecette from './EditeurRecette'
 import { PanneauNote, styleNote } from './PanneauNote'
+import { richeEn, ROLES } from '../../lib/micros'
+
+// Une recette « riche en vitamines » couvre au moins 30 % du repère du jour pour 3 nutriments.
+const RICHE_MIN = 3
+
+function RicheEn({ rec, profilId }) {
+  const liste = richeEn(rec.micros ?? [], profilId)
+  if (!liste.length) return null
+  return (
+    <div>
+      <span className="block text-[13px] text-doux mb-1.5">Riche en (une portion, au moins 30 % du repère du jour)</span>
+      {Object.entries(ROLES).map(([role, titre]) => {
+        const l = liste.filter((n) => n.role === role)
+        return l.length ? <p key={role} className="text-[13px] leading-snug"><span className="text-doux">{titre} : </span>{l.map((n) => n.nom).join(', ')}</p> : null
+      })}
+    </div>
+  )
+}
 
 const MOMENT_NOM = Object.fromEntries(MOMENTS.map((m) => [m.id, m.nom]))
 
@@ -18,6 +36,7 @@ export default function VueRecettes({ profil, favoris, notifier, recetteOuverte,
   const [editeur, setEditeur] = useState(null) // { recette } : création (null) ou modification
   const [aSupprimer, setASupprimer] = useState(null)
   const [nosRecettes, setNosRecettes] = useState(false)
+  const [vitamines, setVitamines] = useState(false)
   const peutModifier = (rec) => rec.perso && (!rec.auteurId || rec.auteurId === moi)
   const [texte, setTexte] = useState('')
   const [moment, setMoment] = useState(null)
@@ -32,14 +51,15 @@ export default function VueRecettes({ profil, favoris, notifier, recetteOuverte,
     if (recetteOuverte) document.getElementById(`recette-${recetteOuverte}`)?.scrollIntoView({ block: 'start' })
   }, [recetteOuverte])
 
-  const liste = filtrerRecettes(nosRecettes ? base.filter((x) => x.perso) : base, { moment, aliments, favoris: seulementFavoris ? favoris : null, petitBudget, texte, tri }, normaliserTexte)
+  const base2 = vitamines ? base.filter((x) => richeEn(x.micros ?? [], profil.id).length >= RICHE_MIN) : base
+  const liste = filtrerRecettes(nosRecettes ? base2.filter((x) => x.perso) : base2, { moment, aliments, favoris: seulementFavoris ? favoris : null, petitBudget, texte, tri }, normaliserTexte)
   const puces = useMemo(() => alimentsDesRecettes(base).slice(0, 24).map((x) => x.al), [base])
   const pucesTriees = [...aliments.map(alimentParId), ...puces.filter((al) => !aliments.includes(al.id))]
-  const nbFiltres = (moment ? 1 : 0) + aliments.length + (seulementFavoris ? 1 : 0) + (petitBudget ? 1 : 0) + (texte ? 1 : 0) + (nosRecettes ? 1 : 0)
+  const nbFiltres = (moment ? 1 : 0) + aliments.length + (seulementFavoris ? 1 : 0) + (petitBudget ? 1 : 0) + (texte ? 1 : 0) + (nosRecettes ? 1 : 0) + (vitamines ? 1 : 0)
   const nbPerso = base.filter((x) => x.perso).length
   const nbFavoris = base.filter((x) => favoris.has(x.id)).length
 
-  const effacer = () => { setTexte(''); setMoment(null); setAliments([]); setSeulementFavoris(false); setPetitBudget(false); setNosRecettes(false) }
+  const effacer = () => { setTexte(''); setMoment(null); setAliments([]); setSeulementFavoris(false); setPetitBudget(false); setNosRecettes(false); setVitamines(false) }
   const basculerAliment = (id) => setAliments((a) => (a.includes(id) ? a.filter((x) => x !== id) : [...a, id]))
 
   const versCourses = async (rec) => {
@@ -77,6 +97,7 @@ export default function VueRecettes({ profil, favoris, notifier, recetteOuverte,
         {MOMENTS.map((m) => <Puce key={m.id} actif={moment === m.id} onClick={() => setMoment(moment === m.id ? null : m.id)}>{m.nom}</Puce>)}
         <Puce actif={seulementFavoris} onClick={() => setSeulementFavoris(!seulementFavoris)}>★ Favoris{nbFavoris ? ` (${nbFavoris})` : ''}</Puce>
         <Puce actif={petitBudget} onClick={() => setPetitBudget(!petitBudget)}>Petit budget</Puce>
+        <Puce actif={vitamines} onClick={() => setVitamines(!vitamines)}>Riches en vitamines</Puce>
         {nbPerso > 0 && <Puce actif={nosRecettes} onClick={() => setNosRecettes(!nosRecettes)}>Nos recettes ({nbPerso})</Puce>}
       </div>
 
@@ -160,6 +181,7 @@ function CarteRecette({ rec, profilId, ouvert, favori, onOuvrir, onFavori, onCou
         <div className="px-4 pb-4 flex flex-col gap-4 text-sm">
           {rec.portions > 1 && <p className="text-[13px] text-accent-clair">Pour {rec.portions} portions : les chiffres ci-dessus sont pour une portion.</p>}
           <PanneauNote rec={rec} profilId={profilId} />
+          <RicheEn rec={rec} profilId={profilId} />
           {Object.values(PROFILS_NUTRITION).filter((p) => p.id !== profilId).map((p) => (
             <p key={p.id} className="text-[13px] text-doux -mt-2">Pour {p.nom} : <b className="text-texte">{noterRecette(rec, p.id).noteTexte}</b></p>
           ))}

@@ -6,6 +6,7 @@
 // 'cs' / 'cc' = cuillère à soupe / à café.
 
 import { alimentParId, enUniteDeBase, apports, cout } from './aliments'
+import { microsVides, ajouterMicros } from './micros'
 
 export const MOMENTS = [
   { id: 'matin', nom: 'Petit-déj' },
@@ -169,11 +170,42 @@ const BRUTES = [
   r('tartines-cacahuete-lait', 'Tartines beurre de cacahuète et verre de lait', 'kader', 'collation', 3, 1,
     [['pain-complet', 80], ['beurre-cacahuete', 30], ['lait-entier', 300]],
     ['Tartine le pain de beurre de cacahuète.', 'Avec un grand verre de lait : simple, pas cher, efficace.']),
+
+  // ---------- Kader : riches en fer, magnésium, B9, B12, zinc, oméga-3, vitamines A, C, E ----------
+  r('pates-sardines-epinards', 'Pâtes complètes, sardines et épinards', 'kader', 'repas', 15, 1,
+    [['pates-completes', 130], ['sardines', 1], ['epinards', 150], ['tomates-concassees', 0.5], ['ail', 1], ['huile-colza', 1, 'cs'], ['citron', 0.5]],
+    ['Fais cuire les pâtes.', 'Dans une poêle, fais revenir l’ail dans l’huile, ajoute les tomates et les épinards 5 min.', 'Ajoute les sardines égouttées en morceaux, juste pour les chauffer.', 'Mélange avec les pâtes et un filet de citron (le citron aide à absorber le fer).']),
+  r('boeuf-patate-douce-brocoli', 'Bœuf haché, patate douce et brocoli', 'kader', 'repas', 30, 1,
+    [['steak-5', 150], ['patate-douce', 300], ['brocoli', 200], ['huile-colza', 1, 'cs'], ['epices', 1, 'cc']],
+    ['Coupe la patate douce en cubes et fais-la rôtir 25 min à 200 °C avec la moitié de l’huile et les épices.', 'Fais cuire le brocoli 8 min à la vapeur ou à l’eau.', 'Fais cuire la viande hachée à la poêle.', 'Sers le tout avec le reste de l’huile sur le brocoli.']),
+  r('foies-volaille-lentilles', 'Foies de volaille, lentilles et carottes', 'kader', 'repas', 25, 1,
+    [['foie-volaille', 100], ['lentilles', 80], ['carotte', 150], ['oignon', 0.5], ['huile-colza', 1, 'cs'], ['epices', 1, 'cc']],
+    ['Fais cuire les lentilles 20 min avec les carottes en rondelles.', 'Fais revenir l’oignon dans l’huile, puis les foies 3 min de chaque côté (rosés au centre).', 'Sers les foies sur les lentilles et les carottes, avec les épices.', 'Une fois par semaine suffit : les foies sont très riches en vitamine A.'],
+    { unParSemaine: true }),
+  r('maquereau-riz-carottes', 'Maquereau, riz complet et carottes râpées', 'kader', 'repas', 25, 1,
+    [['maquereau', 1], ['riz-complet', 120], ['carotte', 150], ['citron', 0.5], ['huile-colza', 1, 'cs']],
+    ['Fais cuire le riz complet (environ 20 min).', 'Râpe les carottes et assaisonne-les avec l’huile et le citron.', 'Sers avec les filets de maquereau émiettés sur le riz.']),
+  r('salade-pois-chiches-thon', 'Salade pois chiches, thon, poivron et carotte', 'kader', 'repas', 10, 1,
+    [['pois-chiches', 0.5], ['thon', 1], ['poivron', 150], ['carotte', 100], ['huile-colza', 1, 'cs'], ['citron', 0.5], ['pain-complet', 100]],
+    ['Rince les pois chiches.', 'Coupe le poivron en dés et râpe la carotte.', 'Mélange avec le thon, l’huile et le citron.', 'Avec le pain complet à côté.']),
+  r('porridge-noix-kiwi', 'Porridge noix, graines de courge et kiwi', 'kader', 'matin', 7, 1,
+    [['avoine', 100], ['lait-entier', 300], ['noix', 20], ['graines-courge', 15], ['kiwi', 2]],
+    ['Fais chauffer les flocons dans le lait 4 à 5 min en remuant.', 'Ajoute les noix et les graines de courge.', 'Coupe les kiwis par-dessus.']),
+  r('omelette-epinards-champignons', 'Omelette épinards, champignons et pain complet', 'kader', 'matin', 12, 1,
+    [['oeufs', 4], ['epinards', 100], ['champignons', 100], ['emmental', 20], ['pain-complet', 100], ['orange', 1]],
+    ['Fais revenir les champignons émincés, puis les épinards 3 min.', 'Verse les œufs battus et l’emmental, laisse cuire à feu doux.', 'Avec le pain complet et une orange (sa vitamine C aide à absorber le fer).']),
+  r('skyr-noix-kiwi-chocolat', 'Skyr, kiwi, noix, graines de courge et chocolat noir', 'kader', 'collation', 3, 1,
+    [['skyr', 200], ['noix', 20], ['kiwi', 2], ['graines-courge', 10], ['chocolat-noir', 15]],
+    ['Verse le skyr dans un bol.', 'Ajoute les kiwis en morceaux, les noix, les graines de courge et le chocolat en copeaux.']),
+  r('smoothie-fruits-rouges-avoine', 'Smoothie fruits rouges, banane, avoine et chia', 'kader', 'collation', 3, 1,
+    [['lait-entier', 300], ['banane', 1], ['fruits-rouges', 100], ['avoine', 40], ['chia', 10]],
+    ['Mets tout dans le blender.', 'Mixe 1 minute et bois tout de suite.']),
 ]
 
 // Calcul des apports et du prix d'une recette, par portion.
 function enrichir(rec) {
   let kcal = 0, prot = 0, prix = 0
+  const micros = microsVides()
   // Aliment inconnu (recette créée avec une ancienne version du catalogue) : ignoré.
   const ingredients = rec.ingredients.filter(([id]) => alimentParId(id)).map(([id, q, unite]) => {
     const al = alimentParId(id)
@@ -181,6 +213,7 @@ function enrichir(rec) {
     const qBase = enUniteDeBase(al, q, u)
     const ap = apports(al, qBase)
     kcal += ap.kcal; prot += ap.prot; prix += cout(al, qBase)
+    ajouterMicros(micros, ap.micros)
     return { al, q, u, qBase }
   })
   const n = rec.portions
@@ -191,6 +224,7 @@ function enrichir(rec) {
     kcal: Math.round(kcal / n / 10) * 10,
     prot: Math.round(prot / n),
     prix: Math.round((prix / n) * 100) / 100,
+    micros: micros.map((x) => x / n),
   }
 }
 

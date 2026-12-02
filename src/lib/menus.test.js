@@ -7,7 +7,7 @@ import { alimentParId } from './aliments'
 import { ajouterArticles } from './courses'
 import {
   CRENEAUX, CIBLES, extrasPossibles, genererMenu, changerRecette, poserRecette, menuVide,
-  totalJour, resumeMenu, articlesDuMenu, dateDuJourMenu, budgetPour, ajusterJour,
+  totalJour, microsDuMenu, resumeMenu, articlesDuMenu, dateDuJourMenu, budgetPour, ajusterJour,
 } from './menus'
 
 const recettes = (m) => m.jours.flatMap((j) => CRENEAUX.map((c) => j[c.id]))
@@ -27,7 +27,7 @@ describe('menu composé par l’appli', () => {
     }
   })
 
-  it.each(['kader', 'morgane'])('%s : apports atteints chaque jour et liste de courses dans le budget', (profilId) => {
+  it.each(['kader', 'morgane'])('%s : apports atteints chaque jour (vitamines comprises) et liste de courses dans le budget', (profilId) => {
     const cible = CIBLES[profilId]
     for (const nbJours of [3, 5, 7]) {
       for (let graine = 1; graine <= 25; graine++) {
@@ -40,10 +40,12 @@ describe('menu composé par l’appli', () => {
           expect(t.kcal).toBeLessThanOrEqual(cible.kcal * 1.2 + 10)
           expect(t.prot).toBeGreaterThanOrEqual(cible.prot * 0.97)
         }
+        // Vitamines, minéraux, oméga-3 et fibres : repères atteints en moyenne.
+        expect(r.microsOk, `${nbJours} jours, graine ${graine} : ${microsDuMenu(m).filter((x) => !x.atteint).map((x) => x.id)}`).toBe(true)
       }
     }
     expect(budgetPour(7)).toBe(50)
-  })
+  }, 60000)
 
   it('le prix affiché est celui de la liste de courses (quantités arrondies comprises)', () => {
     const m = genererMenu({ profilId: 'kader', graine: 4, debut })
