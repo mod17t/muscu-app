@@ -9,10 +9,11 @@ import {
 } from '../../lib/menus'
 import { ajouterArticles } from '../../lib/courses'
 import PanneauMicros from './PanneauMicros'
+import FicheRecette from './FicheRecette'
 import { synchroBientot } from '../../lib/sync'
 import { jouer } from '../../lib/sons'
 import { dateLisible } from '../../lib/stats'
-import { Carte, BoutonPrincipal, BoutonSecondaire, Puce, Feuille, Recherche, IcoPanier, IcoPlus, IcoRafraichir, IcoCroix } from '../../components/ui'
+import { Carte, BoutonPrincipal, BoutonSecondaire, Puce, Feuille, Recherche, IcoPanier, IcoPlus, IcoRafraichir, IcoCroix, IcoDroite } from '../../components/ui'
 
 const nombre = (n) => n.toLocaleString('fr-FR')
 const portionTexte = (f) => (f === 1.5 ? '× 1,5' : f === 2 ? '× 2' : '')
@@ -39,7 +40,8 @@ export default function VueMenu({ profil, notifier, aller, favoris = new Set() }
   const [nbJours, setNbJours] = useState(7)
   const [depuisFavoris, setDepuisFavoris] = useState(false)
   const [remplacer, setRemplacer] = useState(false)
-  const [choix, setChoix] = useState(null) // { d, creneau }
+  const [choix, setChoix] = useState(null) // { d, creneau } : liste pour choisir une recette
+  const [fiche, setFiche] = useState(null) // { d, creneau } : recette ouverte en fenêtre
 
   if (menu === undefined) return null
   const sauver = async (m) => { await enregistrer('menus', m); synchroBientot() }
@@ -120,14 +122,13 @@ export default function VueMenu({ profil, notifier, aller, favoris = new Set() }
                 return (
                   <div key={c.id} className="flex items-center gap-2 py-1.5 border-t border-carte2 first-of-type:border-0">
                     <span className="w-[74px] shrink-0 text-[12px] text-doux">{c.nom}</span>
-                    <button type="button" onClick={() => setChoix({ d, creneau: c })} aria-label={`${c.nom} du ${dateLisible(dateDuJourMenu(menu.debut, d), true)} : ${r ? r.nom : 'choisir'}`}
-                      className="flex-1 min-w-0 text-left text-[14px] leading-snug">
-                      {r ? <>{r.nom}{f > 1 && <span className="ml-1.5 text-[12px] font-semibold text-accent-clair">{portionTexte(f)}</span>}</> : <span className="text-accent font-semibold flex items-center gap-1"><IcoPlus taille={14} />Choisir</span>}
+                    {/* Toucher un repas ouvre sa recette ; on ne la change que depuis la fenêtre. */}
+                    <button type="button" onClick={() => (r ? setFiche({ d, creneau: c }) : setChoix({ d, creneau: c }))}
+                      aria-label={`${c.nom} du ${dateLisible(dateDuJourMenu(menu.debut, d), true)} : ${r ? `voir ${r.nom}` : 'choisir'}`}
+                      className="flex-1 min-w-0 min-h-9 flex items-center justify-between gap-2 text-left text-[14px] leading-snug">
+                      {r ? <span>{r.nom}{f > 1 && <span className="ml-1.5 text-[12px] font-semibold text-accent-clair">{portionTexte(f)}</span>}</span> : <span className="text-accent font-semibold flex items-center gap-1"><IcoPlus taille={14} />Choisir</span>}
+                      {r && <IcoDroite taille={16} className="text-doux shrink-0" />}
                     </button>
-                    {r && (
-                      <button type="button" aria-label={`Changer : ${r.nom}`} onClick={() => { jouer('clic'); sauver(changerRecette(menu, d, c.id, undefined, depuisFavoris ? favoris : null)) }}
-                        className="w-9 h-9 shrink-0 rounded-full bg-carte2 flex items-center justify-center text-clair"><IcoRafraichir taille={16} /></button>
-                    )}
                   </div>
                 )
               })}
@@ -140,7 +141,7 @@ export default function VueMenu({ profil, notifier, aller, favoris = new Set() }
           )
         })}
       </div>
-      <p className="text-xs text-doux mb-2">« × 1,5 » : une portion et demie, pour atteindre tes apports. Touche un repas pour le choisir toi-même, ou ↻ pour une autre idée dans le budget. Prix indicatifs (marques distributeur), hors produits de placard.</p>
+      <p className="text-xs text-doux mb-2">« × 1,5 » : une portion et demie, pour atteindre tes apports. Touche un repas pour voir sa recette ; dedans, « Une autre idée » ou « Choisir moi-même » pour le changer. Prix indicatifs (marques distributeur), hors produits de placard.</p>
 
       <Feuille ouverte={remplacer} onFermer={() => setRemplacer(false)} titre="Nouveau menu">
         <p className="text-sm text-clair mb-3">Ton menu actuel sera remplacé par un nouveau, différent.</p>
@@ -151,10 +152,21 @@ export default function VueMenu({ profil, notifier, aller, favoris = new Set() }
         </div>
       </Feuille>
 
+      {fiche && (() => {
+        const id = menu.jours[fiche.d]?.[fiche.creneau.id]
+        return (
+          <FicheRecette rec={recetteParId(id)} profilId={profil.id} facteur={portionDe(menu.jours[fiche.d], fiche.creneau.id)}
+            sousTitre={`${fiche.creneau.nom} · ${dateLisible(dateDuJourMenu(menu.debut, fiche.d), true)}`}
+            onFermer={() => setFiche(null)}
+            onAutreIdee={() => { jouer('clic'); sauver(changerRecette(menu, fiche.d, fiche.creneau.id, undefined, depuisFavoris ? favoris : null)) }}
+            onChoisir={() => { setChoix(fiche); setFiche(null) }} />
+        )
+      })()}
+
       {choix && (
         <ChoixRecette profil={profil} creneau={choix.creneau} actuelle={menu.jours[choix.d]?.[choix.creneau.id]}
           titre={`${choix.creneau.nom} · ${dateLisible(dateDuJourMenu(menu.debut, choix.d), true)}`}
-          onFermer={() => setChoix(null)} onVoir={(id) => aller('recettes', { r: id })}
+          onFermer={() => setChoix(null)}
           onChoisir={async (id) => { jouer('clic'); setChoix(null); await sauver(poserRecette(menu, choix.d, choix.creneau.id, id)) }} />
       )}
     </>
@@ -174,7 +186,7 @@ function Options({ nbJours, setNbJours, depuisFavoris, setDepuisFavoris, nbFavor
   )
 }
 
-function ChoixRecette({ profil, creneau, actuelle, titre, onFermer, onChoisir, onVoir }) {
+function ChoixRecette({ profil, creneau, actuelle, titre, onFermer, onChoisir }) {
   const [texte, setTexte] = useState('')
   const liste = useMemo(() => recettesPour(profil.id).filter((r) => r.moment === creneau.moment).sort((a, b) => a.nom.localeCompare(b.nom, 'fr')), [profil, creneau])
   const t = normaliserTexte(texte)
@@ -184,8 +196,7 @@ function ChoixRecette({ profil, creneau, actuelle, titre, onFermer, onChoisir, o
       <Recherche valeur={texte} onChange={setTexte} placeholder="Chercher une recette" />
       {actuelle && (
         <div className="flex gap-2 mt-3">
-          <BoutonSecondaire className="flex-1 h-11" onClick={() => onVoir(actuelle)}>Voir la recette</BoutonSecondaire>
-          <BoutonSecondaire className="h-11 px-4 flex items-center gap-1.5" onClick={() => onChoisir(null)}><IcoCroix taille={14} />Retirer</BoutonSecondaire>
+          <BoutonSecondaire className="flex-1 h-11 flex items-center justify-center gap-1.5" onClick={() => onChoisir(null)}><IcoCroix taille={14} />Retirer ce repas</BoutonSecondaire>
         </div>
       )}
       <div className="flex flex-col gap-2 mt-3">

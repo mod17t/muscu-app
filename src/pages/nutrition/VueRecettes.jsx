@@ -10,24 +10,11 @@ import { noterRecette } from '../../lib/notation'
 import { PROFILS_NUTRITION } from '../../lib/nutrition'
 import EditeurRecette from './EditeurRecette'
 import { PanneauNote, styleNote } from './PanneauNote'
-import { richeEn, ROLES } from '../../lib/micros'
+import { richeEn } from '../../lib/micros'
+import { RicheEn } from './FicheRecette'
 
 // Une recette « riche en vitamines » couvre au moins 30 % du repère du jour pour 3 nutriments.
 const RICHE_MIN = 3
-
-function RicheEn({ rec, profilId }) {
-  const liste = richeEn(rec.micros ?? [], profilId)
-  if (!liste.length) return null
-  return (
-    <div>
-      <span className="block text-[13px] text-doux mb-1.5">Riche en (une portion, au moins 30 % du repère du jour)</span>
-      {Object.entries(ROLES).map(([role, titre]) => {
-        const l = liste.filter((n) => n.role === role)
-        return l.length ? <p key={role} className="text-[13px] leading-snug"><span className="text-doux">{titre} : </span>{l.map((n) => n.nom).join(', ')}</p> : null
-      })}
-    </div>
-  )
-}
 
 const MOMENT_NOM = Object.fromEntries(MOMENTS.map((m) => [m.id, m.nom]))
 
