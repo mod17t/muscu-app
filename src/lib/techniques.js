@@ -301,6 +301,22 @@ export const TECHNIQUES = {
     etapes: ['Debout, accroupis-toi et pose les mains au sol.', 'Saute les pieds en arrière en planche, puis ramène-les.', 'Relève-toi en sautant. Plus facile : sans saut, en marchant les pieds.'],
     erreur: 'Laisser le bassin tomber en position de planche.',
   },
+  superman: {
+    etapes: ['Allongée sur le ventre, bras tendus devant toi.', 'Décolle en même temps bras, poitrine et jambes de quelques centimètres.', 'Tiens 2 secondes en haut, regard vers le sol, puis redescends doucement.'],
+    erreur: 'Lever la tête vers le haut et se tordre le cou.',
+  },
+  'ytw-sol': {
+    etapes: ['Allongée sur le ventre, front sur une serviette.', 'Bras en Y, décolle-les du sol en serrant les omoplates, puis redescends.', 'Même chose bras en T (sur les côtés), puis en W (coudes pliés). 8 de chaque.'],
+    erreur: 'Monter les épaules vers les oreilles : garde-les basses.',
+  },
+  'dips-lit': {
+    etapes: ['Dos au lit (ou à une chaise calée contre le mur), mains au bord, doigts vers l’avant.', 'Genoux pliés pour commencer, plie les coudes vers l’arrière jusqu’à 90°.', 'Pousse pour remonter. Plus dur : jambes plus tendues.'],
+    erreur: 'Écarter les coudes sur les côtés ou descendre trop bas.',
+  },
+  'fentes-arriere-pdc': {
+    etapes: ['Debout, pieds largeur de hanches, mains sur les hanches.', 'Fais un grand pas en arrière et descends le genou arrière près du sol.', 'Pousse sur le talon de devant pour revenir. Alterne ou fais une jambe puis l’autre.'],
+    erreur: 'Genou avant qui rentre vers l’intérieur.',
+  },
   ...TECHNIQUES_CALI,
 }
 

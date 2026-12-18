@@ -72,6 +72,19 @@ export const PLANNINGS = {
     pour: 'morgane',
     etiquette: 'Débutante · haltères · 4 jours',
   },
+  chambre: {
+    id: 'chambre',
+    nom: 'Morgane Chambre',
+    objectif: 'Garder la forme pendant les vacances, dans ta chambre, sans matériel et en 40 minutes maximum.',
+    jours: 3,
+    resume: 'Pour les vacances de Noël : tout se fait au poids du corps, sur un tapis ou une serviette, avec le lit ou une chaise. Bas du corps, haut du corps et posture, gainage. Pas de saut : rien qui fasse du bruit.',
+    semaine: 'Lun. Séance A · Mer. Séance B · Ven. Séance C',
+    conseil: 'Sans charge, on progresse avec une descente lente (3 secondes) et quelques répétitions de plus chaque semaine. Vérifie que le lit ou la chaise ne glisse pas. Pompes : mains sur le lit, puis sur une marche plus basse quand c’est facile. Une séance tient en 30 à 40 minutes, échauffement compris.',
+    objectifPoids: null,
+    bonus: [],
+    pour: 'morgane',
+    etiquette: 'Vacances · chambre · 40 min max',
+  },
   ppl: {
     id: 'ppl',
     nom: 'Push Pull Legs',
@@ -183,6 +196,10 @@ const EX = {
   // Ajoutés pour Morgane 4 jours (haltères et poids du corps)
   'abduction-sol': ['Abduction couchée sur le côté', 'Fessiers', 'corps'],
   'kickback-sol': ['Kickback à quatre pattes', 'Fessiers', 'corps'],
+  superman: ['Superman (dos, allongée sur le ventre)', 'Dos', 'corps'],
+  'ytw-sol': ['Y-T-W allongée sur le ventre', 'Épaules', 'corps'],
+  'dips-lit': ['Dips au bord du lit ou d’une chaise', 'Triceps', 'corps'],
+  'fentes-arriere-pdc': ['Fentes arrière au poids du corps', 'Fessiers', 'corps'],
   'frog-pump': ['Pont fessier pieds joints (frog pump)', 'Fessiers', 'corps'],
   'fentes-laterales': ['Fentes latérales haltère', 'Fessiers', 'charge'],
   'oiseau-halteres': ['Oiseau haltères (arrière d’épaule)', 'Épaules', 'charge'],
@@ -226,6 +243,9 @@ export const OBJECTIFS_SEANCES = {
   'express-a': 'Haut des pecs, dos et jambes en 45 min.',
   'express-b': 'Pecs, dos épais et arrière des cuisses en 45 min.',
   'express-c': 'Épaules, largeur du dos et jambes en 45 min.',
+  'chambre-a': 'Bas du corps et ventre, sans matériel, dans ta chambre.',
+  'chambre-b': 'Haut du corps et posture : dos droit, épaules ouvertes, vers la première pompe.',
+  'chambre-c': 'Tout le corps en douceur, avec un accent sur les fessiers.',
   'maison-a': 'Haut du corps sans matériel : pecs, dos, épaules et bras.',
   'maison-b': 'Jambes et abdos sans matériel.',
   'maison-c': 'Tout le corps sans matériel.',
@@ -583,6 +603,40 @@ const PROGS = [
   },
 
   // ---------- Sans matériel ----------
+  // ---------- Morgane Chambre : vacances, poids du corps, 40 min maximum ----------
+  {
+    id: 'chambre-a', nom: 'Séance A — Jambes & ventre', planning: 'chambre', categorie: 'principal', ordre: 81, duree: '≈ 35 min',
+    lignes: [
+      ['squat-pdc', 4, '15-20', 60],
+      ['cali-bulgares', 3, '8-12 / jambe', 60],
+      ['pont-fessier-1j', 3, '10-15 / jambe', 45],
+      ['abduction-sol', 3, '15-20 / côté', 30],
+      ['dead-bug', 3, '8-10 / côté', 45],
+      ['gainage', 3, '30 s', 30],
+    ],
+  },
+  {
+    id: 'chambre-b', nom: 'Séance B — Haut du corps & posture', planning: 'chambre', categorie: 'principal', ordre: 82, duree: '≈ 30 min',
+    lignes: [
+      ['pompes-inclinees', 4, '8-12', 60],
+      ['superman', 3, '10-12', 45],
+      ['dips-lit', 3, '8-12', 60],
+      ['ytw-sol', 3, '8 de chaque', 45],
+      ['pompes-negatives', 3, '3-5', 60],
+      ['gainage-lat', 3, '20 s / côté', 30],
+    ],
+  },
+  {
+    id: 'chambre-c', nom: 'Séance C — Tout le corps', planning: 'chambre', categorie: 'principal', ordre: 83, duree: '≈ 35 min',
+    lignes: [
+      ['frog-pump', 3, '20-25', 45],
+      ['fentes-arriere-pdc', 3, '10-12 / jambe', 60],
+      ['pompes-inclinees', 3, '8-12', 60],
+      ['kickback-sol', 3, '12-15 / jambe', 30],
+      ['superman', 3, '10-12', 45],
+      ['cali-hollow', 3, '20 s', 30],
+    ],
+  },
   {
     id: 'maison-a', nom: 'Maison A — Haut du corps', planning: 'maison', categorie: 'principal', ordre: 61, duree: '≈ 45 min',
     lignes: [
@@ -618,7 +672,7 @@ const PROGS = [
   },
 ]
 
-const VERSION_PROGRAMMES = 6 // v6 : exercices calisthenics et mobilité ; v5 : v5 : Morgane 4 jours, bonus bras et abdos du V-Taper
+const VERSION_PROGRAMMES = 7 // v7 : Morgane Chambre (vacances) ; v6 : exercices calisthenics et mobilité ; v5 : Morgane 4 jours, bonus bras et abdos du V-Taper
 
 // Programmes revus dans une version : ils remplacent l'ancienne version installée,
 // seulement si tu n'y as jamais touché.

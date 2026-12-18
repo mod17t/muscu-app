@@ -10,7 +10,7 @@ beforeEach(async () => {
 })
 
 describe('programme par défaut', () => {
-  it('installe les 8 plannings (5 pour Kader, 3 pour Morgane)', async () => {
+  it('installe les 9 plannings (5 pour Kader, 4 pour Morgane)', async () => {
     await installerProgrammeDefaut()
     const progs = (await db.programmes.toArray()).sort((a, b) => a.ordre - b.ordre)
     expect(progs.map((p) => [p.id, p.planning, p.categorie])).toEqual([
@@ -46,9 +46,12 @@ describe('programme par défaut', () => {
       ['morgane4-2', 'morgane4', 'principal'],
       ['morgane4-3', 'morgane4', 'principal'],
       ['morgane4-4', 'morgane4', 'principal'],
+      ['chambre-a', 'chambre', 'principal'],
+      ['chambre-b', 'chambre', 'principal'],
+      ['chambre-c', 'chambre', 'principal'],
     ])
     expect(await lireMeta('programmeDefautInstalle')).toBe(true)
-    expect(await lireMeta('versionProgrammes')).toBe(6)
+    expect(await lireMeta('versionProgrammes')).toBe(7)
     // Chaque planning a autant de séances principales que de jours annoncés
     // (Push Pull Legs : 3 séances faites deux fois par semaine).
     for (const pl of Object.values(PLANNINGS)) {
@@ -72,6 +75,7 @@ describe('programme par défaut', () => {
       'ppl-push': 7, 'ppl-pull': 7, 'ppl-legs': 6,
       'express-a': 5, 'express-b': 5, 'express-c': 5,
       'maison-a': 6, 'maison-b': 6, 'maison-c': 6,
+      'chambre-a': 6, 'chambre-b': 6, 'chambre-c': 6,
     })
     for (const l of lignes) {
       expect(exos.has(l.exerciceId)).toBe(true)
@@ -122,11 +126,11 @@ describe('programme par défaut', () => {
     }
   })
 
-  it('119 exercices (dont calisthenics et mobilité) avec un type valide et une fiche technique (gainage en durée, tractions et pompes au poids du corps)', async () => {
+  it('123 exercices (dont calisthenics, mobilité et chambre) avec un type valide et une fiche technique (gainage en durée, tractions et pompes au poids du corps)', async () => {
     await installerProgrammeDefaut()
     const exos = await db.exercices.toArray()
-    expect(exos).toHaveLength(119)
-    expect(new Set(exos.map((e) => e.nom)).size).toBe(119)
+    expect(exos).toHaveLength(123)
+    expect(new Set(exos.map((e) => e.nom)).size).toBe(123)
     for (const e of exos) {
       const t = techniqueDe(e.id)
       expect(t, e.id).toBeTruthy()
@@ -188,7 +192,7 @@ describe('programme par défaut', () => {
     const de = (pid) => lignes.filter((l) => l.programmeId === pid).sort((a, b) => a.ordre - b.ordre).map((l) => l.exerciceId)
     const kader = Object.values(PLANNINGS).filter((pl) => pl.pour === 'kader').map((pl) => pl.id)
     expect(kader.sort()).toEqual(['express', 'maison', 'ppl', 'ulf', 'v4'])
-    expect(Object.values(PLANNINGS).filter((pl) => pl.pour === 'morgane').map((pl) => pl.id).sort()).toEqual(['kley', 'morgane', 'morgane4'])
+    expect(Object.values(PLANNINGS).filter((pl) => pl.pour === 'morgane').map((pl) => pl.id).sort()).toEqual(['chambre', 'kley', 'morgane', 'morgane4'])
     const progs = (await db.programmes.toArray()).filter((p) => ['v4', 'ppl', 'express', 'maison'].includes(p.planning))
     const tout = progs.flatMap((p) => de(p.id))
     // Pas de développé militaire ni d'épaules aux haltères : la machine le remplace.
@@ -248,16 +252,16 @@ describe('programme par défaut', () => {
     const upper = await db.programmes.get('prog-upper')
     await enregistrer('programmes', { ...upper, nom: 'Upper V2' })
     await installerProgrammeDefaut()
-    expect(await db.programmes.count()).toBe(32)
-    expect(await db.lignes.count()).toBe(207)
-    expect(await db.exercices.count()).toBe(119)
+    expect(await db.programmes.count()).toBe(35)
+    expect(await db.lignes.count()).toBe(225)
+    expect(await db.exercices.count()).toBe(123)
     expect((await db.programmes.get('prog-upper')).nom).toBe('Upper V2')
   })
 
   it('appels en parallèle (StrictMode, double onglet) : pas de doublon', async () => {
     await Promise.all([installerProgrammeDefaut(), installerProgrammeDefaut(), installerProgrammeDefaut()])
-    expect(await db.programmes.count()).toBe(32)
-    expect(await db.lignes.count()).toBe(207)
+    expect(await db.programmes.count()).toBe(35)
+    expect(await db.lignes.count()).toBe(225)
   })
 
   it('sans le drapeau (ex. après une synchro) : ne recrée pas un programme modifié ou supprimé', async () => {
@@ -279,5 +283,24 @@ describe('programme par défaut', () => {
     await db.exercices.put({ id: 'squat', nom: 'Squat barre haute', muscle: 'Cuisses', type: 'charge', updatedAt: 5, dirty: 0, deleted: 0 })
     await installerProgrammeDefaut()
     expect(await db.exercices.get('squat')).toMatchObject({ nom: 'Squat barre haute', updatedAt: 5, dirty: 0 })
+  })
+})
+
+describe('Morgane Chambre (vacances)', () => {
+  it('3 séances au poids du corps, 40 min maximum, sans saut', async () => {
+    const { PLANNINGS: PL } = await import('./programmeDefaut')
+    expect(PL.chambre).toMatchObject({ pour: 'morgane', jours: 3, bonus: [] })
+    await installerProgrammeDefaut()
+    const progs = (await db.programmes.toArray()).filter((p) => p.planning === 'chambre')
+    expect(progs.map((p) => p.id).sort()).toEqual(['chambre-a', 'chambre-b', 'chambre-c'])
+    for (const p of progs) {
+      expect(Number(p.duree.match(/\d+/)[0])).toBeLessThanOrEqual(40)
+      const lignes = await db.lignes.where('programmeId').equals(p.id).toArray()
+      for (const l of lignes) {
+        const ex = await db.exercices.get(l.exerciceId)
+        expect(['corps', 'duree'], `${p.id} ${ex.id}`).toContain(ex.type)
+        expect(['burpees', 'tapis-cardio', 'tapis-marche', 'rowing-table', 'dips-chaise']).not.toContain(ex.id)
+      }
+    }
   })
 })
