@@ -10,7 +10,7 @@ beforeEach(async () => {
 })
 
 describe('programme par défaut', () => {
-  it('installe les 9 plannings (5 pour Kader, 4 pour Morgane)', async () => {
+  it('installe les 10 plannings (6 pour Kader, 4 pour Morgane)', async () => {
     await installerProgrammeDefaut()
     const progs = (await db.programmes.toArray()).sort((a, b) => a.ordre - b.ordre)
     expect(progs.map((p) => [p.id, p.planning, p.categorie])).toEqual([
@@ -49,9 +49,13 @@ describe('programme par défaut', () => {
       ['chambre-a', 'chambre', 'principal'],
       ['chambre-b', 'chambre', 'principal'],
       ['chambre-c', 'chambre', 'principal'],
+      ['ulf2-upper', 'ulf2', 'principal'],
+      ['ulf2-lower', 'ulf2', 'principal'],
+      ['ulf2-full', 'ulf2', 'principal'],
+      ['ulf2-bonus', 'ulf2', 'bonus'],
     ])
     expect(await lireMeta('programmeDefautInstalle')).toBe(true)
-    expect(await lireMeta('versionProgrammes')).toBe(7)
+    expect(await lireMeta('versionProgrammes')).toBe(8)
     // Chaque planning a autant de séances principales que de jours annoncés
     // (Push Pull Legs : 3 séances faites deux fois par semaine).
     for (const pl of Object.values(PLANNINGS)) {
@@ -76,6 +80,7 @@ describe('programme par défaut', () => {
       'express-a': 5, 'express-b': 5, 'express-c': 5,
       'maison-a': 6, 'maison-b': 6, 'maison-c': 6,
       'chambre-a': 6, 'chambre-b': 6, 'chambre-c': 6,
+      'ulf2-upper': 8, 'ulf2-lower': 8, 'ulf2-full': 10, 'ulf2-bonus': 5,
     })
     for (const l of lignes) {
       expect(exos.has(l.exerciceId)).toBe(true)
@@ -126,11 +131,11 @@ describe('programme par défaut', () => {
     }
   })
 
-  it('123 exercices (dont calisthenics, mobilité et chambre) avec un type valide et une fiche technique (gainage en durée, tractions et pompes au poids du corps)', async () => {
+  it('125 exercices (dont calisthenics, mobilité et chambre) avec un type valide et une fiche technique (gainage en durée, tractions et pompes au poids du corps)', async () => {
     await installerProgrammeDefaut()
     const exos = await db.exercices.toArray()
-    expect(exos).toHaveLength(123)
-    expect(new Set(exos.map((e) => e.nom)).size).toBe(123)
+    expect(exos).toHaveLength(125)
+    expect(new Set(exos.map((e) => e.nom)).size).toBe(125)
     for (const e of exos) {
       const t = techniqueDe(e.id)
       expect(t, e.id).toBeTruthy()
@@ -191,7 +196,7 @@ describe('programme par défaut', () => {
     const lignes = await db.lignes.toArray()
     const de = (pid) => lignes.filter((l) => l.programmeId === pid).sort((a, b) => a.ordre - b.ordre).map((l) => l.exerciceId)
     const kader = Object.values(PLANNINGS).filter((pl) => pl.pour === 'kader').map((pl) => pl.id)
-    expect(kader.sort()).toEqual(['express', 'maison', 'ppl', 'ulf', 'v4'])
+    expect(kader.sort()).toEqual(['express', 'maison', 'ppl', 'ulf', 'ulf2', 'v4'])
     expect(Object.values(PLANNINGS).filter((pl) => pl.pour === 'morgane').map((pl) => pl.id).sort()).toEqual(['chambre', 'kley', 'morgane', 'morgane4'])
     const progs = (await db.programmes.toArray()).filter((p) => ['v4', 'ppl', 'express', 'maison'].includes(p.planning))
     const tout = progs.flatMap((p) => de(p.id))
@@ -252,16 +257,16 @@ describe('programme par défaut', () => {
     const upper = await db.programmes.get('prog-upper')
     await enregistrer('programmes', { ...upper, nom: 'Upper V2' })
     await installerProgrammeDefaut()
-    expect(await db.programmes.count()).toBe(35)
-    expect(await db.lignes.count()).toBe(225)
-    expect(await db.exercices.count()).toBe(123)
+    expect(await db.programmes.count()).toBe(39)
+    expect(await db.lignes.count()).toBe(256)
+    expect(await db.exercices.count()).toBe(125)
     expect((await db.programmes.get('prog-upper')).nom).toBe('Upper V2')
   })
 
   it('appels en parallèle (StrictMode, double onglet) : pas de doublon', async () => {
     await Promise.all([installerProgrammeDefaut(), installerProgrammeDefaut(), installerProgrammeDefaut()])
-    expect(await db.programmes.count()).toBe(35)
-    expect(await db.lignes.count()).toBe(225)
+    expect(await db.programmes.count()).toBe(39)
+    expect(await db.lignes.count()).toBe(256)
   })
 
   it('sans le drapeau (ex. après une synchro) : ne recrée pas un programme modifié ou supprimé', async () => {
@@ -302,5 +307,52 @@ describe('Morgane Chambre (vacances)', () => {
         expect(['burpees', 'tapis-cardio', 'tapis-marche', 'rowing-table', 'dips-chaise']).not.toContain(ex.id)
       }
     }
+  })
+})
+
+describe('Upper Lower Full + bonus (programme de Kader)', () => {
+  const attendu = {
+    'ulf2-upper': [['inc-halteres', 4, '6-10'], ['tractions', 4, '6-10'], ['dev-epaules-machine', 3, '8-12'], ['rowing-barre', 3, '8-10'],
+      ['elev-lat-poulie', 4, '12-20'], ['face-pull', 3, '12-15'], ['curl-incline', 3, '10-12'], ['ext-tri-tete', 3, '10-15']],
+    'ulf2-lower': [['squat', 4, '6-10'], ['sdt-roumain', 3, '8-10'], ['presse', 3, '10-12'], ['leg-curl', 3, '10-15'], ['leg-ext', 2, '12-15'],
+      ['mollets-debout', 4, '10-15'], ['crunch-poulie', 3, '10-15'], ['releves-jambes', 3, '10-15']],
+    'ulf2-full': [['dc-halteres', 3, '8-12'], ['tirage-vertical-neutre', 3, '8-12'], ['fentes-bulgares', 3, '8-12 / jambe'], ['rowing-poulie', 3, '10-12'],
+      ['dips', 2, '8-12'], ['leg-curl', 2, '10-15'], ['elev-lat-halteres', 4, '12-20'], ['face-pull', 2, '12-15'], ['curl-marteau', 2, '10-12'], ['ext-tri-poulie', 2, '10-15']],
+    'ulf2-bonus': [['curl-incline', 3, '10-12'], ['ext-tri-tete', 3, '10-15'], ['curl-marteau', 2, '10-12'], ['elev-lat-halteres', 3, '12-20'], ['gainage', 3, '30-60 s']],
+  }
+  it('séances, séries et répétitions exactement comme le programme, repos selon les règles', async () => {
+    await installerProgrammeDefaut()
+    expect(PLANNINGS.ulf2).toMatchObject({ pour: 'kader', jours: 3, bonus: ['ulf2-bonus'] })
+    expect(PLANNINGS.ulf2.conseil).toContain('Arrête l’exercice en cas de douleur.')
+    expect(PLANNINGS.ulf2.conseil).toContain('Une séance bonus manquée ne compte pas comme un échec.')
+    const gros = new Set(['inc-halteres', 'tractions', 'rowing-barre', 'squat', 'sdt-roumain', 'presse', 'dc-halteres', 'tirage-vertical-neutre', 'fentes-bulgares'])
+    for (const [pid, lignesAttendues] of Object.entries(attendu)) {
+      const lignes = (await db.lignes.where('programmeId').equals(pid).toArray()).sort((a, b) => a.ordre - b.ordre)
+      expect(lignes.map((l) => [l.exerciceId, l.seriesCibles, l.repsCibles]), pid).toEqual(lignesAttendues)
+      for (const l of lignes) {
+        expect(await db.exercices.get(l.exerciceId), l.exerciceId).toBeTruthy()
+        expect(techniqueDe(l.exerciceId), l.exerciceId).toBeTruthy()
+        // 2 à 3 min sur les gros exercices, 60 à 90 s ailleurs, 15 s pour passer au 2e exercice d'un superset.
+        if (gros.has(l.exerciceId)) expect(l.reposSecondes, `${pid} ${l.exerciceId}`).toBeGreaterThanOrEqual(120)
+        else expect([15, 60, 75, 90], `${pid} ${l.exerciceId}`).toContain(l.reposSecondes)
+      }
+    }
+    const bonus = await db.programmes.get('ulf2-bonus')
+    expect(bonus.categorie).toBe('bonus')
+    expect(Number(bonus.duree.match(/\d+/)[0])).toBeLessThanOrEqual(40)
+  })
+
+  it('ajouté sans toucher aux données existantes (séances, séries, charges, autres plannings)', async () => {
+    await installerProgrammeDefaut()
+    await ecrireMeta('versionProgrammes', 7)
+    await enregistrer('seances', { id: 's-ancienne', date: '2026-12-01', programmeId: 'prog-upper', nomProgramme: 'Upper body', debut: 1, fin: 2, note: '' })
+    await enregistrer('series', { id: 'se-1', seanceId: 's-ancienne', exerciceId: 'inc-halteres', numero: 1, poidsKg: 32, reps: 8, dureeS: null, faiteA: 2 })
+    await db.programmes.delete('ulf2-upper')
+    const avant = await db.lignes.where('programmeId').equals('prog-upper').toArray()
+    await installerProgrammeDefaut()
+    expect(await db.programmes.get('ulf2-upper')).toBeTruthy()
+    expect(await db.series.get('se-1')).toMatchObject({ poidsKg: 32, reps: 8 })
+    expect(await db.seances.get('s-ancienne')).toMatchObject({ programmeId: 'prog-upper' })
+    expect(await db.lignes.where('programmeId').equals('prog-upper').toArray()).toEqual(avant)
   })
 })

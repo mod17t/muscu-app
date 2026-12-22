@@ -21,6 +21,19 @@ export const PLANNINGS = {
     pour: 'kader',
     etiquette: 'Physique en V · 4 jours',
   },
+  ulf2: {
+    id: 'ulf2',
+    nom: 'Upper Lower Full + bonus',
+    objectif: 'Prendre du muscle en 3 séances (Upper, Lower + abdos, Full body), avec un bonus bras et épaules le jeudi.',
+    jours: 3,
+    resume: 'Lundi Upper, mercredi Lower + abdos, vendredi Full body. Jeudi : bonus de 30 à 40 min, optionnel. Supersets : enchaîne une série de chaque exercice (repos court entre les deux), en passant de l’un à l’autre.',
+    semaine: 'Lun. Upper · Mer. Lower + abdos · Ven. Full body · Jeu. bonus optionnel',
+    conseil: 'Échauffement 5 à 8 min, mobilité du haut du dos et séries légères. Repos 2 à 3 min sur les gros exercices, 60 à 90 s sur les autres. Garde 1 à 3 répétitions en réserve. Quand toutes les séries atteignent le haut de la fourchette, monte de la plus petite charge possible. Toutes les 6 à 8 semaines, fais une semaine allégée avec environ moitié moins de séries. Une séance bonus manquée ne compte pas comme un échec. Arrête l’exercice en cas de douleur.',
+    objectifPoids: { min: 0.5, max: 1 },
+    bonus: ['ulf2-bonus'],
+    pour: 'kader',
+    etiquette: '3 jours + bonus du jeudi',
+  },
   ulf: {
     id: 'ulf',
     nom: 'Upper Lower Full',
@@ -146,6 +159,8 @@ const EX = {
   'releves-jambes': ['Relevés de jambes suspendu', 'Abdos', 'corps'],
   'inc-machine': ['Développé incliné machine ou barre (30°)', 'Pecs (haut)', 'charge'],
   'tirage-vertical': ['Tirage vertical prise large', 'Dos', 'charge'],
+  'tirage-vertical-neutre': ['Tirage vertical prise neutre', 'Dos', 'charge'],
+  'dc-halteres': ['Développé couché haltères', 'Pecs', 'charge'],
   presse: ['Presse à cuisses', 'Quadriceps', 'charge'],
   'dev-epaules-machine': ['Développé épaules machine', 'Épaules', 'charge'],
   'ecartes-poitrine': ['Écartés poulie hauteur poitrine', 'Pecs', 'charge'],
@@ -220,6 +235,10 @@ export const OBJECTIFS_SEANCES = {
   'v4-bas-b': 'Arrière des cuisses, fessiers et gainage.',
   'v4-bonus-bras': 'Plus de volume pour les biceps et les triceps.',
   'v4-bonus-abdos': 'Abdos dessinés et gainage, sans élargir la taille.',
+  'ulf2-upper': 'Tout le haut du corps : haut des pecs, dos, épaules et bras (2 supersets).',
+  'ulf2-lower': 'Des jambes complètes, les mollets et les abdos.',
+  'ulf2-full': 'Tout le corps, puis épaules et bras en supersets.',
+  'ulf2-bonus': 'Bras, épaules et gainage en 30 à 40 min. Optionnel : la manquer n’est pas un échec.',
   'prog-upper': 'Tout le haut du corps : pecs, dos, épaules et bras.',
   'prog-lower': 'Des jambes complètes et du gainage.',
   'prog-full': 'Tout le corps en une séance, surtout aux machines.',
@@ -323,6 +342,60 @@ const PROGS = [
       ['crunch-leste', 3, '15-20', 45],
       ['pallof', 3, '12 / côté', 45],
       ['releves-jambes', 3, '10-15', 60],
+    ],
+  },
+
+  // ---------- Upper Lower Full + bonus (programme de Kader, déc. 2026) ----------
+  // Supersets : 15 s de repos après le 1er exercice (le temps de passer au 2e), repos complet après le 2e.
+  {
+    id: 'ulf2-upper', nom: 'Lundi — Upper', planning: 'ulf2', categorie: 'principal', ordre: 91, duree: '≈ 75 min',
+    lignes: [
+      ['inc-halteres', 4, '6-10', 150],
+      ['tractions', 4, '6-10', 150],
+      ['dev-epaules-machine', 3, '8-12', 90],
+      ['rowing-barre', 3, '8-10', 150],
+      ['elev-lat-poulie', 4, '12-20', 15],
+      ['face-pull', 3, '12-15', 75],
+      ['curl-incline', 3, '10-12', 15],
+      ['ext-tri-tete', 3, '10-15', 75],
+    ],
+  },
+  {
+    id: 'ulf2-lower', nom: 'Mercredi — Lower + abdos', planning: 'ulf2', categorie: 'principal', ordre: 92, duree: '≈ 75 min',
+    lignes: [
+      ['squat', 4, '6-10', 180],
+      ['sdt-roumain', 3, '8-10', 150],
+      ['presse', 3, '10-12', 120],
+      ['leg-curl', 3, '10-15', 90],
+      ['leg-ext', 2, '12-15', 75],
+      ['mollets-debout', 4, '10-15', 60],
+      ['crunch-poulie', 3, '10-15', 60],
+      ['releves-jambes', 3, '10-15', 60],
+    ],
+  },
+  {
+    id: 'ulf2-full', nom: 'Vendredi — Full body', planning: 'ulf2', categorie: 'principal', ordre: 93, duree: '≈ 80 min',
+    lignes: [
+      ['dc-halteres', 3, '8-12', 150],
+      ['tirage-vertical-neutre', 3, '8-12', 120],
+      ['fentes-bulgares', 3, '8-12 / jambe', 120],
+      ['rowing-poulie', 3, '10-12', 90],
+      ['dips', 2, '8-12', 90],
+      ['leg-curl', 2, '10-15', 90],
+      ['elev-lat-halteres', 4, '12-20', 15],
+      ['face-pull', 2, '12-15', 75],
+      ['curl-marteau', 2, '10-12', 15],
+      ['ext-tri-poulie', 2, '10-15', 75],
+    ],
+  },
+  {
+    id: 'ulf2-bonus', nom: 'Jeudi — Bonus (optionnel)', planning: 'ulf2', categorie: 'bonus', ordre: 94, duree: '≈ 35 min',
+    lignes: [
+      ['curl-incline', 3, '10-12', 75],
+      ['ext-tri-tete', 3, '10-15', 75],
+      ['curl-marteau', 2, '10-12', 60],
+      ['elev-lat-halteres', 3, '12-20', 60],
+      ['gainage', 3, '30-60 s', 60],
     ],
   },
 
@@ -672,7 +745,7 @@ const PROGS = [
   },
 ]
 
-const VERSION_PROGRAMMES = 7 // v7 : Morgane Chambre (vacances) ; v6 : exercices calisthenics et mobilité ; v5 : Morgane 4 jours, bonus bras et abdos du V-Taper
+const VERSION_PROGRAMMES = 8 // v8 : Upper Lower Full + bonus ; v7 : Morgane Chambre (vacances) ; v6 : exercices calisthenics et mobilité ; v5 : Morgane 4 jours, bonus bras et abdos du V-Taper
 
 // Programmes revus dans une version : ils remplacent l'ancienne version installée,
 // seulement si tu n'y as jamais touché.

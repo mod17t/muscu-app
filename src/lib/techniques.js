@@ -301,6 +301,16 @@ export const TECHNIQUES = {
     etapes: ['Debout, accroupis-toi et pose les mains au sol.', 'Saute les pieds en arrière en planche, puis ramène-les.', 'Relève-toi en sautant. Plus facile : sans saut, en marchant les pieds.'],
     erreur: 'Laisser le bassin tomber en position de planche.',
   },
+  'dc-halteres': {
+    etapes: ['Allongé sur le banc, pieds au sol, omoplates serrées et basses.', 'Descends les haltères sur les côtés de la poitrine, coudes à 45° du corps.', 'Pousse vers le haut en rapprochant un peu les haltères, sans les cogner.'],
+    erreur: 'Coudes ouverts à 90° : ça charge les épaules.',
+    video: 'dumbbell bench press form',
+  },
+  'tirage-vertical-neutre': {
+    etapes: ['Poignée prise neutre (paumes face à face), cuisses bloquées sous les boudins.', 'Buste un peu penché en arrière, tire la poignée vers le haut de la poitrine.', 'Remonte lentement jusqu’aux bras tendus, épaules hautes en fin de mouvement.'],
+    erreur: 'Tirer avec les bras en se balançant : pense « coudes vers les poches ».',
+    video: 'neutral grip lat pulldown',
+  },
   superman: {
     etapes: ['Allongée sur le ventre, bras tendus devant toi.', 'Décolle en même temps bras, poitrine et jambes de quelques centimètres.', 'Tiens 2 secondes en haut, regard vers le sol, puis redescends doucement.'],
     erreur: 'Lever la tête vers le haut et se tordre le cou.',
